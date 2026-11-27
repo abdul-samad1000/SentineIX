@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}SentinelX - Threat Intelligence{% endblock %}
+{% block page_title %}<i class="fas fa-globe-americas" style="color:var(--neon-cyan);"></i> Threat Intelligence & IP Reputation Workbench{% endblock %}
+
+{% block content %}
+<div class="grid-12">
+    <!-- IP Search Bar -->
+    <div class="card" style="grid-column: span 12;">
+        <form method="GET" action="{{ url_for('threat_intel') }}" style="display:flex; gap:0.75rem;">
+            <input type="text" name="ip" class="input-custom" placeholder="Enter IP address to perform IOC lookup (e.g., 185.220.101.5, 45.154.255.99)..." value="{{ searched_ip }}" style="flex:1;">
+            <button type="submit" class="btn btn-primary"><i class="fas fa-search"></i> Inspect IP Reputation</button>
+        </form>
+    </div>
+
+    <!-- Threat Score Ring Card -->
+    <div class="card" style="grid-column: span 4; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:2rem;">
+        <div style="width:120px; height:120px; border-radius:50%; border:6px solid {% if intel.abuse_score >= 80 %}var(--sev-critical){% elif intel.abuse_score >= 50 %}var(--sev-high){% else %}var(--neon-cyan){% endif %}; display:flex; align-items:center; justify-content:center; font-size:2.5rem; font-weight:800; font-family:var(--font-mono); color:{% if intel.abuse_score >= 80 %}var(--sev-critical){% elif intel.abuse_score >= 50 %}var(--sev-high){% else %}var(--neon-cyan){% endif %}; box-shadow:0 0 25px rgba(0,242,254,0.3);">
+            {{ intel.abuse_score }}
+        </div>
+        <div style="margin-top:1rem; font-size:0.8rem; color:var(--text-muted); uppercase; font-weight:600;">Abuse Confidence Score</div>
+        <div style="font-size:1.3rem; font-weight:800; color:{% if intel.abuse_score >= 80 %}var(--sev-critical){% else %}var(--neon-cyan){% endif %}; margin-top:0.2rem;">
+            {{ intel.risk_level }} RISK
+        </div>
+    </div>
+
+    <!-- Threat Intelligence Metadata Grid -->
+    <div class="card" style="grid-column: span 8;">
+        <div style="font-size:1.1rem; font-weight:700; color:var(--neon-cyan); margin-bottom:1rem; font-family:var(--font-mono);">
+            <i class="fas fa-network-wired"></i> Target IP: {{ intel.ip }}
+        </div>
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1.25rem; font-size:0.9rem;">
+            <div>
+                <span style="color:var(--text-muted); font-size:0.75rem; display:block;">Geolocation Country</span>
+                <strong style="color:var(--text-primary);">{{ intel.country }} ({{ intel.country_code }})</strong>
+            </div>
+            <div>
+                <span style="color:var(--text-muted); font-size:0.75rem; display:block;">ISP / ASN Network</span>
+                <strong style="color:var(--text-primary);">{{ intel.isp }}</strong>
+            </div>
+            <div>
+                <span style="color:var(--text-muted); font-size:0.75rem; display:block;">Reverse DNS Hostname</span>
+                <code style="color:var(--neon-cyan);">{{ intel.domain }}</code>
+            </div>
+            <div>
+                <span style="color:var(--text-muted); font-size:0.75rem; display:block;">Threat Classifications</span>
+                {% for t in intel.threat_types %}
+                    <span class="badge-sev badge-high" style="margin-right:0.3rem;">{{ t }}</span>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div style="margin-top:2rem; padding-top:1rem; border-top:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+            <div style="font-size:0.8rem; color:var(--text-muted);">
+                <i class="fas fa-info-circle"></i> Reputational status derived from local incident buffer & Threat Intelligence feeds.
+                <div style="margin-top:0.45rem; color:var(--text-secondary);">Abuse reports: {{ intel.abuse_reports or 0 }} | Last checked: {{ intel.last_checked or intel.cached_at or 'N/A' }}</div>
+            </div>
+            <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+                <button onclick="saveIntel('{{ intel.ip }}')" class="btn">
+                    <i class="fas fa-save"></i> Save to Cache
+                </button>
+                <button onclick="blockIp('{{ intel.ip }}')" class="btn btn-danger">
+                    <i class="fas fa-ban"></i> Enforce iptables Drop Rule
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function saveIntel(ip) {
+    try {
+        const res = await fetch('/api/threat-intel/search', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ip: ip })
+        });
+        const data = await res.json();
+        alert(data.success ? `Threat intel cached for ${ip}.` : 'Failed to cache threat intelligence.');
+    } catch(err) {
+        alert('Failed to save threat intelligence to cache.');
+    }
+}
+
+async function blockIp(ip) {
+    try {
+        const res = await fetch('/api/firewall/block', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ip: ip })
+        });
+        const data = await res.json();
+        alert(data.message);
+    } catch(err) {
+        alert("Failed to execute iptables block command.");
+    }
+}
+</script>
+{% endblock %}

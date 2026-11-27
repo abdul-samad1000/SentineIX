@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SentinelX - Login</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sentinelx.css') }}">
+    <style>
+        body { display: flex; align-items: center; justify-content: center; height: 100vh; background: #070A12; }
+        .login-box { background: rgba(15, 23, 42, 0.9); border: 1px solid var(--neon-cyan); box-shadow: 0 0 30px rgba(0, 242, 254, 0.2); border-radius: 12px; width: 380px; padding: 2.5rem; text-align: center; }
+        .login-logo { font-size: 2.5rem; color: var(--neon-cyan); margin-bottom: 0.5rem; }
+    </style>
+</head>
+<body>
+    <div class="login-box">
+        <div class="login-logo"><i class="fas fa-shield-alt"></i></div>
+        <h2 style="font-weight:800; margin-bottom:0.2rem;">SENTINEL<span style="color:var(--neon-cyan);">X</span></h2>
+        <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:1.5rem;">SOC Monitoring & Threat Intelligence Platform</p>
+
+        {% if error %}
+            <div style="background:rgba(255,46,147,0.2); border:1px solid var(--sev-critical); color:var(--sev-critical); padding:0.6rem; border-radius:6px; font-size:0.85rem; margin-bottom:1rem;">
+                {{ error }}
+            </div>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('login') }}">
+            <div style="margin-bottom:1rem; text-align:left;">
+                <label style="font-size:0.8rem; color:var(--text-secondary); font-weight:600;">Username</label>
+                <input type="text" name="username" class="input-custom" required autofocus style="margin-top:0.3rem;">
+            </div>
+
+            <div style="margin-bottom:1.5rem; text-align:left;">
+                <label style="font-size:0.8rem; color:var(--text-secondary); font-weight:600;">Password</label>
+                <input type="password" name="password" class="input-custom" required style="margin-top:0.3rem;">
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding:0.75rem;">
+                <i class="fas fa-key"></i> Authenticate & Access SOC
+            </button>
+        </form>
+        <div style="margin-top:1.5rem; font-size:0.75rem; color:var(--text-muted);">
+    Authorized personnel only. All login attempts are monitored.
+</div>
+    </div>
+</body>
+</html>

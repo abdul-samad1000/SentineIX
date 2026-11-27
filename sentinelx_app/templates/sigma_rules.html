@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}SentinelX - Sigma Detection Rules{% endblock %}
+{% block page_title %}<i class="fas fa-file-code" style="color:var(--neon-cyan);"></i> Sigma-Style Detection Rule Management{% endblock %}
+
+{% block content %}
+<div class="grid-12">
+    <div class="card" style="grid-column: span 12;">
+        <div style="font-size:1.1rem; font-weight:700; color:var(--text-primary); margin-bottom:0.5rem;">
+            ⚡ Active Sigma Rules Catalog & Detection Logic
+        </div>
+        <p style="font-size:0.85rem; color:var(--text-secondary); margin-bottom:1.5rem;">
+            Sigma is a open standard format for describing security log detection signatures. Below are active Sigma-style rules enforced by SentinelX.
+        </p>
+        {% if session.get('role') in ['Admin', 'Analyst'] %}
+        <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap; margin-bottom:1rem;">
+            <input type="file" id="sigma-file" accept=".yml,.yaml" class="input-custom">
+            <button onclick="importSigma()" class="btn btn-primary"><i class="fas fa-upload"></i> Import YAML Rule</button>
+            <button onclick="runSigma()" class="btn"><i class="fas fa-play"></i> Run Rules Against Stored Logs</button>
+        </div>
+        {% endif %}
+
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>Rule ID</th>
+                    <th>Rule Title</th>
+                    <th>Severity</th>
+                    <th>Category</th>
+                    <th>MITRE Mapping</th>
+                    <th>Response Playbook</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in rules %}
+                <tr>
+                    <td style="font-family:var(--font-mono); font-weight:700; color:var(--neon-cyan);">{{ r.rule_id }}</td>
+                    <td style="font-weight:700; color:var(--text-primary);">{{ r.title }}</td>
+                    <td><span class="badge-sev badge-{{ r.severity.lower() }}">{{ r.severity }}</span></td>
+                    <td style="color:var(--neon-purple); font-weight:600;">{{ r.category }}</td>
+                    <td><span class="badge-sev badge-low">{{ r.mitre_tactic }} ({{ r.mitre_technique }})</span></td>
+                    <td style="font-size:0.8rem; font-family:var(--font-mono);">{{ r.response_action }}</td>
+                    <td>
+                        <span class="badge-status status-{{ 'resolved' if r.status == 'enabled' else 'critical' }}">
+                            {{ r.status.upper() }}
+                        </span>
+                    </td>
+                    <td>
+                        <button onclick="toggleRule('{{ r.rule_id }}', '{{ 'disabled' if r.status == 'enabled' else 'enabled' }}')" class="btn" style="padding:0.25rem 0.5rem; font-size:0.75rem;">
+                            {{ 'Disable' if r.status == 'enabled' else 'Enable' }}
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card" style="grid-column:span 12;">
+        <div style="font-size:1rem; font-weight:700; margin-bottom:1rem;"><i class="fas fa-history" style="color:var(--neon-purple);"></i> Sigma Detection History</div>
+        <table class="table-custom"><thead><tr><th>Rule</th><th>Log ID</th><th>Alert ID</th><th>Source</th><th>Matched Message</th><th>Matched At</th><th>AI</th></tr></thead><tbody>
+        {% for item in detection_history %}<tr><td>{{ item.rule_name }}<br><span style="color:var(--neon-cyan);">{{ item.rule_id }}</span></td><td>{{ item.log_id }}</td><td>{{ item.alert_id }}</td><td>{{ item.log_source }}</td><td>{{ item.message }}</td><td>{{ item.matched_at }}</td><td>{% if session.get('role') in ['Admin', 'Analyst'] %}<button onclick="explainSigma('{{ item.rule_id }}', {{ item.log_id }})" class="btn" style="padding:0.25rem 0.45rem;"><i class="fas fa-brain"></i></button>{% endif %}</td></tr>{% else %}<tr><td colspan="7" style="color:var(--text-muted); text-align:center;">No Sigma matches recorded.</td></tr>{% endfor %}
+        </tbody></table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function toggleRule(ruleId, newStatus) {
+    try {
+        const res = await fetch(`/api/rules/${ruleId}/toggle`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({status: newStatus})
+        });
+        const data = await res.json();
+        alert(data.message);
+        location.reload();
+    } catch(e) {
+        alert("Failed to toggle rule status.");
+    }
+}
+
+async function importSigma() {
+    const file = document.getElementById('sigma-file').files[0];
+    if (!file) return alert('Select a YAML rule first.');
+    const form = new FormData(); form.append('file', file);
+    const response = await fetch('/api/sigma/import', {method:'POST', body:form});
+    const data = await response.json(); alert(data.success ? `Imported ${data.rule.title}` : data.error);
+    if (data.success) location.reload();
+}
+
+async function runSigma() {
+    const response = await fetch('/api/sigma/run', {method:'POST'});
+    const data = await response.json(); alert(data.success ? `Generated ${data.count} linked alert(s).` : data.error);
+    if (data.success) location.reload();
+}
+
+async function explainSigma(ruleId, logId) {
+    const response = await fetch(`/api/sigma/${encodeURIComponent(ruleId)}/explain/${logId}`, {method:'POST'});
+    const data = await response.json(); alert(data.text || data.error || 'No explanation returned.');
+}
+</script>
+{% endblock %}

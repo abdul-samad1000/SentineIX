@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}SentinelX - Local AI SOC Assistant{% endblock %}
+{% block page_title %}<i class="fas fa-brain" style="color:var(--neon-cyan);"></i> Local AI SOC Assistant{% endblock %}
+
+{% block content %}
+<div class="grid-12">
+    <div class="card" style="grid-column:span 12; display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
+        <div><div style="font-size:1.1rem; font-weight:700;">Ollama Local Runtime</div><div style="color:var(--text-muted); font-size:0.85rem;">Model: {{ ai_status.model }} | Advisory-only analysis</div></div>
+        <span id="ai-status" class="badge-status {% if ai_status.available %}status-resolved{% else %}status-critical{% endif %}">{{ 'ONLINE' if ai_status.available else 'OFFLINE' }}</span>
+    </div>
+
+    <div class="card" style="grid-column:span 7;">
+        <div style="font-size:1rem; font-weight:700; margin-bottom:0.8rem;"><i class="fas fa-comments" style="color:var(--neon-cyan);"></i> SOC Analyst Chat</div>
+        <div id="chat-output" style="min-height:260px; max-height:480px; overflow:auto; background:rgba(4,6,12,0.75); border:1px solid var(--border-color); border-radius:6px; padding:0.8rem; margin-bottom:0.8rem; white-space:pre-wrap; font-size:0.85rem;">Ask a question about current alerts, incidents, logs, or MITRE techniques.</div>
+        <div style="display:flex; gap:0.5rem;"><input id="ai-question" class="input-custom" style="flex:1;" placeholder="Ask the local SOC assistant..."><button onclick="askAssistant()" class="btn btn-primary"><i class="fas fa-paper-plane"></i> Ask</button></div>
+    </div>
+
+    <div class="card" style="grid-column:span 5;">
+        <div style="font-size:1rem; font-weight:700; margin-bottom:0.8rem;"><i class="fas fa-history" style="color:var(--neon-purple);"></i> Recent AI Analysis</div>
+        {% for item in history %}
+        <div style="border-bottom:1px solid var(--border-color); padding:0.55rem 0; font-size:0.8rem;"><strong>{{ item.analysis_type|upper }}</strong> {{ item.related_id or 'Chat' }}<br><span style="color:var(--text-muted);">{{ item.username }} · {{ item.created_at }} · {{ item.status }}</span></div>
+        {% else %}<div style="color:var(--text-muted);">No AI analysis has been requested.</div>{% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function askAssistant() {
+    const input = document.getElementById('ai-question');
+    const output = document.getElementById('chat-output');
+    const question = input.value.trim();
+    if (!question) return;
+    output.textContent += `\n\nAnalyst: ${question}\nAssistant: analyzing locally...`;
+    input.value = '';
+    try {
+        const response = await fetch('/api/ai/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question})});
+        const data = await response.json();
+        output.textContent += `\n${data.text || data.error || 'No response.'}`;
+    } catch (error) { output.textContent += '\nAI assistant request failed.'; }
+}
+
+document.getElementById('ai-question').addEventListener('keydown', event => { if (event.key === 'Enter') askAssistant(); });
+</script>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}SentinelX - Threat Hunting Workspace{% endblock %}
+{% block page_title %}<i class="fas fa-crosshairs" style="color:var(--neon-cyan);"></i> Advanced Threat Hunting Workspace{% endblock %}
+
+{% block content %}
+<div class="grid-12">
+    <!-- Query Builder Card -->
+    <div class="card" style="grid-column: span 12;">
+        <div style="font-size:1rem; font-weight:700; color:var(--text-primary); margin-bottom:0.75rem;">
+            <i class="fas fa-filter" style="color:var(--neon-cyan);"></i> Threat Hunting Query Builder
+        </div>
+        
+        <form method="GET" action="{{ url_for('threat_hunting') }}" style="display:flex; flex-direction:column; gap:0.75rem;">
+            <div style="display:flex; gap:0.75rem;">
+                <input type="text" name="search" class="input-custom" placeholder="Search IP, username, command, or keyword (e.g., 185.220.101.5, sudo, UNION SELECT)..." value="{{ query }}" style="flex:2;">
+                
+                <select name="severity" class="input-custom" style="flex:1;">
+                    <option value="">All Severities</option>
+                    <option value="CRITICAL" {% if severity == 'CRITICAL' %}selected{% endif %}>CRITICAL</option>
+                    <option value="HIGH" {% if severity == 'HIGH' %}selected{% endif %}>HIGH</option>
+                    <option value="WARNING" {% if severity == 'WARNING' %}selected{% endif %}>WARNING</option>
+                </select>
+
+                <select name="category" class="input-custom" style="flex:1;">
+                    <option value="">All Categories</option>
+                    <option value="Authentication" {% if category == 'Authentication' %}selected{% endif %}>Authentication</option>
+                    <option value="Privilege Escalation" {% if category == 'Privilege Escalation' %}selected{% endif %}>Privilege Escalation</option>
+                    <option value="Web Security" {% if category == 'Web Security' %}selected{% endif %}>Web Security</option>
+                </select>
+
+                <button type="submit" class="btn btn-primary"><i class="fas fa-search"></i> Execute Hunt</button>
+            </div>
+        </form>
+
+        <!-- Saved Preset Queries -->
+        <div style="margin-top:1rem; padding-top:0.75rem; border-top:1px solid rgba(255,255,255,0.05); display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+            <span style="font-size:0.8rem; color:var(--text-muted); font-weight:600;"><i class="fas fa-bookmark"></i> Preset Hunting Queries:</span>
+            <a href="{{ url_for('threat_hunting', search='Failed password', category='Authentication') }}" class="btn" style="font-size:0.75rem; padding:0.25rem 0.5rem;">
+                SSH Failed Logins
+            </a>
+            <a href="{{ url_for('threat_hunting', search='sudo', category='Privilege Escalation') }}" class="btn" style="font-size:0.75rem; padding:0.25rem 0.5rem;">
+                Sudo Command Executions
+            </a>
+            <a href="{{ url_for('threat_hunting', search='UNION SELECT', category='Web Security') }}" class="btn" style="font-size:0.75rem; padding:0.25rem 0.5rem;">
+                Web SQL Injection Probes
+            </a>
+            <a href="{{ url_for('threat_hunting', search='185.220.101.5') }}" class="btn" style="font-size:0.75rem; padding:0.25rem 0.5rem;">
+                External Botnet Host 185.220.101.5
+            </a>
+        </div>
+    </div>
+
+    <!-- Results Table -->
+    <div class="card" style="grid-column: span 12;">
+        <div style="font-size:1rem; font-weight:700; color:var(--text-primary); margin-bottom:1rem; display:flex; justify-content:space-between;">
+            <span><i class="fas fa-list-ol" style="color:var(--neon-emerald);"></i> Correlated Event Results ({{ results|length }})</span>
+            <span class="badge-sev badge-low">Event Correlation Active</span>
+        </div>
+
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>Source IP</th>
+                    <th>Target User</th>
+                    <th>Severity</th>
+                    <th>Category</th>
+                    <th>Normalized Security Message</th>
+                    <th>Correlation Path</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in results %}
+                <tr>
+                    <td style="font-family:var(--font-mono); white-space:nowrap;">{{ log.timestamp }}</td>
+                    <td>
+                        <a href="{{ url_for('threat_intel', ip=log.source_ip) }}" style="color:var(--neon-cyan); font-family:var(--font-mono); text-decoration:none; font-weight:700;">
+                            {{ log.source_ip }}
+                        </a>
+                    </td>
+                    <td><strong style="color:var(--text-primary);">{{ log.username or 'N/A' }}</strong></td>
+                    <td><span class="badge-sev badge-{{ log.severity.lower() }}">{{ log.severity }}</span></td>
+                    <td style="color:var(--neon-purple); font-weight:600;">{{ log.category }}</td>
+                    <td style="font-family:var(--font-mono); font-size:0.8rem;">{{ log.message }}</td>
+                    <td>
+                        <span class="badge-sev badge-low" style="font-size:0.65rem;">
+                            {{ log.source_ip }} ➔ {{ log.username or 'System' }} ➔ Kali Host
+                        </span>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" style="color:var(--text-muted); text-align:center; padding:2rem;">No logs matched the threat hunt parameters.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

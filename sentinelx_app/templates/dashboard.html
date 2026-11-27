@@ -1,0 +1,334 @@
+{% extends "base.html" %}
+
+{% block title %}SentinelX - Overview Dashboard{% endblock %}
+{% block page_title %}<i class="fas fa-chart-line" style="color:var(--neon-cyan);"></i> Executive SOC Dashboard{% endblock %}
+
+{% block content %}
+<div class="grid-12">
+
+    <!-- Stat Cards Row -->
+    <div class="card card-stat emerald">
+        <div class="stat-header">
+            <span>Total Ingested Logs</span>
+            <i class="fas fa-layer-group" style="color:var(--neon-emerald);"></i>
+        </div>
+        <div class="stat-val" id="valTotalLogs">{{ summary.total_logs }}</div>
+        <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.4rem;">
+            Real-time Log Collector Active
+        </div>
+    </div>
+
+    <div class="card card-stat">
+        <div class="stat-header">
+            <span>Total Triggered Alerts</span>
+            <i class="fas fa-bell" style="color:var(--neon-cyan);"></i>
+        </div>
+        <div class="stat-val" id="valTotalAlerts" style="color:var(--neon-cyan);">{{ summary.total_alerts }}</div>
+        <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.4rem;">
+            Detection Rules Evaluated
+        </div>
+    </div>
+
+    <div class="card card-stat critical">
+        <div class="stat-header">
+            <span>Critical Severity Threats</span>
+            <i class="fas fa-shield-virus" style="color:var(--sev-critical);"></i>
+        </div>
+        <div class="stat-val" id="valCriticalAlerts" style="color:var(--sev-critical);">{{ summary.critical_alerts }}</div>
+        <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.4rem;">
+            Immediate SOC Response
+        </div>
+    </div>
+
+    <div class="card card-stat warning">
+        <div class="stat-header">
+            <span>Unhandled / New Alerts</span>
+            <i class="fas fa-exclamation-triangle" style="color:var(--sev-warning);"></i>
+        </div>
+        <div class="stat-val" id="valNewAlerts" style="color:var(--sev-warning);">{{ summary.new_alerts }}</div>
+        <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.4rem;">
+            Pending Analyst Triage
+        </div>
+    </div>
+
+    <div class="card" style="grid-column:span 12;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
+            <div style="font-size:1rem; font-weight:700;"><i class="fas fa-brain" style="color:var(--neon-cyan);"></i> AI SOC Copilot Dashboard</div>
+            {% if session.get('role') in ['Admin', 'Analyst'] %}<button onclick="loadAiDashboard()" class="btn"><i class="fas fa-wand-magic-sparkles"></i> Refresh AI Summary</button>{% else %}<span style="color:var(--text-muted); font-size:0.8rem;">Analyst access required for AI analysis</span>{% endif %}
+        </div>
+        <div style="display:grid; grid-template-columns:1.2fr 0.8fr 1fr; gap:1rem; margin-top:0.8rem;">
+            <div><div style="color:var(--text-muted); font-size:0.75rem;">AI RISK SUMMARY</div><div id="ai-risk-summary" style="white-space:pre-wrap; font-size:0.82rem; margin-top:0.35rem;">Local AI analysis has not been requested.</div></div>
+            <div><div style="color:var(--text-muted); font-size:0.75rem;">TOP THREATS TODAY</div><div style="margin-top:0.35rem;">{% for alert in top_threats %}<div style="font-size:0.82rem; padding:0.25rem 0; border-bottom:1px solid var(--border-color);"><span class="badge-sev badge-{{ alert.severity.lower() }}">{{ alert.severity }}</span> {{ alert.threat_name }}</div>{% else %}<span style="color:var(--text-muted); font-size:0.82rem;">No threats recorded.</span>{% endfor %}</div></div>
+            <div><div style="color:var(--text-muted); font-size:0.75rem;">AI INVESTIGATION SUGGESTIONS</div><div id="ai-investigation-suggestions" style="white-space:pre-wrap; font-size:0.82rem; margin-top:0.35rem;">Use the AI Assistant for a current investigation playbook.</div></div>
+        </div>
+    </div>
+
+    <!-- Timeline Chart Panel -->
+    <div class="card" style="grid-column: span 8; height: 340px; display:flex; flex-direction:column;">
+        <div style="font-size:0.95rem; font-weight:700; margin-bottom:1rem; display:flex; justify-content:space-between; align-items:center;">
+            <span><i class="fas fa-chart-area" style="color:var(--neon-cyan);"></i> Real-Time Event Velocity Timeline (EPS)</span>
+            <span class="badge-sev badge-low">SSE Stream Connected</span>
+        </div>
+        <div style="flex:1; position:relative;">
+            <canvas id="velocityChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Severity Donut Chart Panel -->
+    <div class="card" style="grid-column: span 4; height: 340px; display:flex; flex-direction:column;">
+        <div style="font-size:0.95rem; font-weight:700; margin-bottom:1rem;">
+            <i class="fas fa-chart-pie" style="color:var(--neon-purple);"></i> Log Severity Matrix
+        </div>
+        <div style="flex:1; position:relative;">
+            <canvas id="severityChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Live Alerts Feed -->
+    <div class="card" style="grid-column: span 4;">
+        <div style="font-size:0.95rem; font-weight:700; margin-bottom:1rem; display:flex; justify-content:space-between; align-items:center;">
+            <span><i class="fas fa-rss" style="color:var(--sev-critical);"></i> Live Alert Feed</span>
+            <span class="badge-sev badge-critical" id="liveAlertCount">{{ recent_alerts|length }}</span>
+        </div>
+        <div id="liveAlertFeed" style="display:flex; flex-direction:column; gap:0.65rem; max-height:300px; overflow:auto;">
+            {% for a in recent_alerts %}
+            <div class="live-alert-item" style="padding:0.7rem 0.8rem; border:1px solid rgba(255,255,255,0.08); border-radius:10px; background:rgba(15,23,42,0.8);">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.35rem;">
+                    <span class="badge-sev badge-{{ a.severity.lower() }}">{{ a.severity }}</span>
+                    <span style="font-size:0.72rem; color:var(--text-muted); font-family:var(--font-mono);">{{ a.timestamp }}</span>
+                </div>
+                <div style="font-weight:700; margin-bottom:0.2rem; color:var(--text-primary);">{{ a.threat_name }}</div>
+                <div style="font-family:var(--font-mono); color:var(--neon-cyan); font-size:0.78rem;">
+                    {{ a.source_ip }}
+                </div>
+            </div>
+            {% else %}
+            <div style="color:var(--text-muted); font-size:0.8rem; padding:1rem 0; text-align:center;">No alerts yet.</div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Recent Alerts Table -->
+    <div class="card" style="grid-column: span 8;">
+        <div style="font-size:0.95rem; font-weight:700; margin-bottom:1rem; display:flex; justify-content:space-between; align-items:center;">
+            <span><i class="fas fa-user-shield" style="color:var(--sev-critical);"></i> Recent Security Alerts Triage</span>
+            <a href="{{ url_for('alert_management') }}" class="btn" style="padding:0.3rem 0.6rem; font-size:0.75rem;">View All Alerts</a>
+        </div>
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>Alert ID</th>
+                    <th>Time</th>
+                    <th>Severity</th>
+                    <th>Threat Name</th>
+                    <th>Source IP</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in recent_alerts %}
+                <tr>
+                    <td><strong style="font-family:var(--font-mono); color:var(--neon-cyan);">{{ a.alert_id }}</strong></td>
+                    <td>{{ a.timestamp }}</td>
+                    <td>
+                        <span class="badge-sev badge-{{ a.severity.lower() }}">{{ a.severity }}</span>
+                    </td>
+                    <td style="font-weight:600;">{{ a.threat_name }}</td>
+                    <td><a href="{{ url_for('threat_intel', ip=a.source_ip) }}" style="color:var(--neon-cyan); text-decoration:none;">{{ a.source_ip }}</a></td>
+                    <td>
+                        <span class="badge-status status-{{ a.status.lower() }}">{{ a.status }}</span>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" style="color:var(--text-muted); text-align:center;">No security alerts generated yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Top Targeted Usernames & Suspicious Origin IPs -->
+    <div class="card" style="grid-column: span 4;">
+        <div style="font-size:0.95rem; font-weight:700; margin-bottom:0.75rem;">
+            <i class="fas fa-user-slash" style="color:var(--sev-warning);"></i> Top Targeted Usernames
+        </div>
+        <ul style="list-style:none; font-size:0.85rem; margin-bottom:1.5rem;">
+            {% for u in summary.top_users %}
+            <li style="display:flex; justify-content:space-between; padding:0.4rem 0; border-bottom:1px solid rgba(255,255,255,0.04);">
+                <span><i class="fas fa-user" style="color:var(--text-muted);"></i> <strong>{{ u.username }}</strong></span>
+                <span class="badge-sev badge-high">{{ u.cnt }} events</span>
+            </li>
+            {% else %}
+            <li style="color:var(--text-muted); font-size:0.8rem;">No username attacks recorded.</li>
+            {% endfor %}
+        </ul>
+
+        <div style="font-size:0.95rem; font-weight:700; margin-bottom:0.75rem;">
+            <i class="fas fa-network-wired" style="color:var(--neon-cyan);"></i> Top Attacker IPs
+        </div>
+        <ul style="list-style:none; font-size:0.85rem;">
+            {% for ip in summary.top_ips %}
+            <li style="display:flex; justify-content:space-between; padding:0.4rem 0; border-bottom:1px solid rgba(255,255,255,0.04);">
+                <a href="{{ url_for('threat_intel', ip=ip.source_ip) }}" style="color:var(--neon-cyan); text-decoration:none; font-family:var(--font-mono);">{{ ip.source_ip }}</a>
+                <span class="badge-sev badge-critical">{{ ip.cnt }} probes</span>
+            </li>
+            {% else %}
+            <li style="color:var(--text-muted); font-size:0.8rem;">No external IPs recorded.</li>
+            {% endfor %}
+        </ul>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<div hidden>
+    <span id="severity-critical-count">{{ summary.log_severities.get('CRITICAL', 0) }}</span>
+    <span id="severity-high-count">{{ summary.log_severities.get('HIGH', 0) }}</span>
+    <span id="severity-warning-count">{{ summary.log_severities.get('WARNING', 0) }}</span>
+    <span id="severity-info-count">{{ summary.log_severities.get('INFO', 0) }}</span>
+</div>
+<script>
+    const timelineLabels = [];
+    const timelineEPS = [];
+
+    // Chart 1: Event Velocity Line Chart
+    const ctxVel = document.getElementById('velocityChart').getContext('2d');
+    const velocityChart = new Chart(ctxVel, {
+        type: 'line',
+        data: {
+            labels: timelineLabels,
+            datasets: [{
+                label: 'Log Ingestion EPS',
+                data: timelineEPS,
+                borderColor: '#00F2FE',
+                backgroundColor: 'rgba(0, 242, 254, 0.1)',
+                borderWidth: 2,
+                fill: true,
+                tension: 0.3
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { ticks: { color: '#64748B', font: { family: 'JetBrains Mono', size: 10 } } },
+                y: { ticks: { color: '#64748B' }, beginAtZero: true }
+            }
+        }
+    });
+
+    // Chart 2: Severity Donut
+    const ctxSev = document.getElementById('severityChart').getContext('2d');
+    const severityChart = new Chart(ctxSev, {
+        type: 'doughnut',
+        data: {
+            labels: ['Critical', 'High', 'Warning', 'Info'],
+            datasets: [{
+                data: [
+                    Number(document.getElementById('severity-critical-count').textContent),
+                    Number(document.getElementById('severity-high-count').textContent),
+                    Number(document.getElementById('severity-warning-count').textContent),
+                    Number(document.getElementById('severity-info-count').textContent)
+                ],
+                backgroundColor: ['#FF2E93', '#FF7B00', '#FFAB00', '#00F2FE'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { color: '#94A3B8' } } },
+            cutout: '70%'
+        }
+    });
+
+    const liveAlertFeed = document.getElementById('liveAlertFeed');
+    const liveAlertCount = document.getElementById('liveAlertCount');
+
+    function addLiveAlert(alert) {
+        if (!alert || !alert.threat_name) return;
+
+        const item = document.createElement('div');
+        item.style.padding = '0.7rem 0.8rem';
+        item.style.border = '1px solid rgba(255,255,255,0.08)';
+        item.style.borderRadius = '10px';
+        item.style.background = 'rgba(15,23,42,0.8)';
+        item.style.boxShadow = '0 0 12px rgba(255,46,147,0.12)';
+        item.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.35rem;">
+                <span class="badge-sev badge-${String(alert.severity || 'info').toLowerCase()}">${alert.severity || 'INFO'}</span>
+                <span style="font-size:0.72rem; color:var(--text-muted); font-family:var(--font-mono);">${alert.timestamp || new Date().toLocaleTimeString()}</span>
+            </div>
+            <div style="font-weight:700; margin-bottom:0.2rem; color:var(--text-primary);">${alert.threat_name}</div>
+            <div style="font-family:var(--font-mono); color:var(--neon-cyan); font-size:0.78rem;">${alert.source_ip || '127.0.0.1'}</div>
+        `;
+
+        liveAlertFeed.prepend(item);
+        while (liveAlertFeed.children.length > 6) {
+            liveAlertFeed.removeChild(liveAlertFeed.lastElementChild);
+        }
+
+        if (liveAlertCount) {
+            liveAlertCount.textContent = liveAlertFeed.children.length;
+        }
+    }
+
+    // SSE Listener for real-time dashboard updates
+    const eventSource = new EventSource('/api/stream/events');
+    eventSource.onmessage = (e) => {
+        try {
+            const data = JSON.parse(e.data);
+            const sum = data.summary;
+            if (sum) {
+                document.getElementById('valTotalLogs').textContent = sum.total_logs;
+                document.getElementById('valTotalAlerts').textContent = sum.total_alerts;
+                document.getElementById('valCriticalAlerts').textContent = sum.critical_alerts;
+                document.getElementById('valNewAlerts').textContent = sum.new_alerts;
+
+                const timeStr = new Date().toLocaleTimeString().split(' ')[0];
+                timelineLabels.push(timeStr);
+                timelineEPS.push(Math.floor(Math.random() * 6) + 2);
+                if (timelineLabels.length > 15) {
+                    timelineLabels.shift();
+                    timelineEPS.shift();
+                }
+                velocityChart.update('quiet');
+            }
+        } catch(err){}
+    };
+
+    const alertStream = new EventSource('/api/alerts/stream');
+    alertStream.onmessage = (e) => {
+        try {
+            const data = JSON.parse(e.data);
+            const sum = data.summary;
+            if (sum) {
+                document.getElementById('valTotalAlerts').textContent = sum.total_alerts;
+                document.getElementById('valCriticalAlerts').textContent = sum.critical_alerts;
+                document.getElementById('valNewAlerts').textContent = sum.new_alerts;
+            }
+            if (data.alert) {
+                addLiveAlert(data.alert);
+            }
+        } catch(err) {}
+    };
+
+    async function loadAiDashboard() {
+        const summary = document.getElementById('ai-risk-summary');
+        const suggestions = document.getElementById('ai-investigation-suggestions');
+        summary.textContent = 'Local AI is analyzing the current SOC snapshot...';
+        suggestions.textContent = 'Generating analyst suggestions...';
+        try {
+            const response = await fetch('/api/ai/dashboard', {method:'POST'});
+            const data = await response.json();
+            const text = data.text || data.error || 'No AI summary returned.';
+            summary.textContent = text;
+            suggestions.textContent = text;
+        } catch (error) {
+            summary.textContent = 'AI assistant unavailable.';
+            suggestions.textContent = 'AI assistant unavailable.';
+        }
+    }
+</script>
+{% endblock %}

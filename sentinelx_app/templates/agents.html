@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}SentinelX - Endpoint Agents{% endblock %}
+{% block page_title %}<i class="fas fa-desktop" style="color:var(--neon-cyan);"></i> Managed Endpoint Agent Nodes{% endblock %}
+
+{% block content %}
+<div class="grid-12">
+    <!-- Active Agents Table -->
+    <div class="card" style="grid-column: span 12;">
+        <div style="font-size:1.1rem; font-weight:700; color:var(--text-primary); margin-bottom:1rem;">
+            🖥️ Connected SentinelX Endpoint Agents
+        </div>
+
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>Agent Name</th>
+                    <th>Hostname</th>
+                    <th>IP Address</th>
+                    <th>Operating System</th>
+                    <th>Agent Version</th>
+                    <th>Risk Score</th>
+                    <th>Last Heartbeat</th>
+                    <th>Status</th>
+                    <th>Telemetry</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in agents %}
+                <tr>
+                    <td style="font-weight:700; color:var(--neon-cyan);">{{ a.agent_name }}</td>
+                    <td style="font-weight:600; color:var(--text-primary);">{{ a.hostname }}</td>
+                    <td style="font-family:var(--font-mono); color:var(--neon-emerald);">{{ a.ip_address }}</td>
+                    <td>{{ a.os_name }}</td>
+                    <td style="font-family:var(--font-mono); font-size:0.8rem;">v{{ a.agent_version }}</td>
+                    <td><span class="badge-sev {% if a.risk_score >= 75 %}badge-critical{% elif a.risk_score >= 40 %}badge-high{% else %}badge-low{% endif %}">{{ a.risk_score }}/100</span></td>
+                    <td style="font-family:var(--font-mono); font-size:0.8rem;">{{ a.last_heartbeat }}</td>
+                    <td><span class="badge-status {% if a.status == 'ONLINE' %}status-resolved{% else %}status-critical{% endif %}">{{ a.status }}</span></td>
+                    <td style="font-size:0.75rem; color:var(--text-muted);">{{ a.telemetry.processes|length if a.telemetry else 0 }} processes<br>{{ a.telemetry.network_connections|length if a.telemetry else 0 }} connections<br>CPU {{ a.telemetry.cpu_percent if a.telemetry else 0 }}% / MEM {{ a.telemetry.memory_percent if a.telemetry else 0 }}%</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="9" style="color:var(--text-muted); text-align:center;">No remote endpoint agents registered yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Agent Deploy Guide -->
+    <div class="card" style="grid-column: span 12;">
+        <div style="font-size:1rem; font-weight:700; color:var(--text-primary); margin-bottom:0.5rem;">
+            🚀 Deploying SentinelX Agent on Monitored Nodes
+        </div>
+        <p style="font-size:0.85rem; color:var(--text-secondary); margin-bottom:0.75rem;">
+            To monitor a Linux or Unix host remotely, run the lightweight Python agent script on the target endpoint:
+        </p>
+        <div style="background:rgba(4,6,12,0.9); border:1px solid var(--border-color); padding:0.75rem; border-radius:6px; font-family:var(--font-mono); font-size:0.85rem; color:var(--neon-cyan);">
+            python3 ~/Projects/sentinelx/sentinelx_agent/agent.py
+        </div>
+    </div>
+</div>
+{% endblock %}

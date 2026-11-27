@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SentinelX - Enterprise SOC Platform{% endblock %}</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sentinelx.css') }}">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="brand-icon">
+                <i class="fas fa-shield-alt"></i>
+            </div>
+            <div>
+                <div class="brand-title">SENTINEL<span style="color:var(--neon-cyan);">X</span></div>
+                <div style="font-size:0.7rem; color:var(--neon-cyan); font-family:var(--font-mono);">ENTERPRISE SOC v3.0</div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
+                <i class="fas fa-chart-line"></i> SOC Overview
+            </a>
+            <a href="{{ url_for('incident_management') }}" class="nav-link {% if request.endpoint == 'incident_management' %}active{% endif %}">
+                <i class="fas fa-shield-cat"></i> Incident Response
+            </a>
+            <a href="{{ url_for('alert_management') }}" class="nav-link {% if request.endpoint == 'alert_management' %}active{% endif %}">
+                <i class="fas fa-bell"></i> Alerts Center
+            </a>
+            <a href="{{ url_for('threat_hunting') }}" class="nav-link {% if request.endpoint == 'threat_hunting' %}active{% endif %}">
+                <i class="fas fa-crosshairs"></i> Threat Hunting
+            </a>
+            <a href="{{ url_for('attack_chain') }}" class="nav-link {% if request.endpoint == 'attack_chain' %}active{% endif %}">
+                <i class="fas fa-project-diagram"></i> Attack Chain
+            </a>
+            <a href="{{ url_for('sigma_rules') }}" class="nav-link {% if request.endpoint == 'sigma_rules' %}active{% endif %}">
+                <i class="fas fa-file-code"></i> Sigma Rules
+            </a>
+            <a href="{{ url_for('soar_center') }}" class="nav-link {% if request.endpoint == 'soar_center' %}active{% endif %}">
+                <i class="fas fa-robot"></i> SOAR Automation
+            </a>
+            <a href="{{ url_for('ai_assistant') }}" class="nav-link {% if request.endpoint == 'ai_assistant' %}active{% endif %}">
+                <i class="fas fa-brain"></i> Local AI Assistant
+            </a>
+            <a href="{{ url_for('mitre_matrix') }}" class="nav-link {% if request.endpoint == 'mitre_matrix' %}active{% endif %}">
+                <i class="fas fa-th"></i> MITRE ATT&CK
+            </a>
+            <a href="{{ url_for('anomalies') }}" class="nav-link {% if request.endpoint == 'anomalies' %}active{% endif %}">
+                <i class="fas fa-brain"></i> ML Anomalies
+            </a>
+            <a href="{{ url_for('threat_map') }}" class="nav-link {% if request.endpoint == 'threat_map' %}active{% endif %}">
+                <i class="fas fa-globe"></i> Threat Map
+            </a>
+            <a href="{{ url_for('agents') }}" class="nav-link {% if request.endpoint == 'agents' %}active{% endif %}">
+                <i class="fas fa-desktop"></i> Endpoint Agents
+            </a>
+            <a href="{{ url_for('log_explorer') }}" class="nav-link {% if request.endpoint == 'log_explorer' %}active{% endif %}">
+                <i class="fas fa-terminal"></i> Log Explorer
+            </a>
+            <a href="{{ url_for('audit_trail') }}" class="nav-link {% if request.endpoint == 'audit_trail' %}active{% endif %}">
+                <i class="fas fa-history"></i> Audit Trail
+            </a>
+            <a href="{{ url_for('threat_intel') }}" class="nav-link {% if request.endpoint == 'threat_intel' %}active{% endif %}">
+                <i class="fas fa-globe-americas"></i> Threat Intelligence
+            </a>
+            <a href="{{ url_for('assets_view') }}" class="nav-link {% if request.endpoint == 'assets_view' %}active{% endif %}">
+                <i class="fas fa-cubes"></i> Asset Inventory
+            </a>
+            <a href="{{ url_for('vulnerabilities_view') }}" class="nav-link {% if request.endpoint == 'vulnerabilities_view' %}active{% endif %}">
+                <i class="fas fa-bug"></i> Vulnerability / CVEs
+            </a>
+            <a href="{{ url_for('network_inspector') }}" class="nav-link {% if request.endpoint == 'network_inspector' %}active{% endif %}">
+                <i class="fas fa-network-wired"></i> Network Monitor
+            </a>
+            <a href="{{ url_for('reports') }}" class="nav-link {% if request.endpoint == 'reports' %}active{% endif %}">
+                <i class="fas fa-file-invoice"></i> Reports & Export
+            </a>
+            <a href="{{ url_for('educational_lab') }}" class="nav-link {% if request.endpoint == 'educational_lab' %}active{% endif %}">
+                <i class="fas fa-graduation-cap"></i> Educational Mode
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div><strong>Host:</strong> Kali Linux GNU/Linux</div>
+            <div style="color:var(--neon-emerald); margin-top:0.2rem;"><i class="fas fa-circle" style="font-size:0.6rem;"></i> Enterprise SIEM Active</div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-wrapper">
+        <header class="top-bar">
+            <div class="page-title">
+                {% block page_title %}Executive SOC Dashboard{% endblock %}
+            </div>
+            
+            <!-- Global Header Search Everywhere -->
+            <form method="GET" action="{{ url_for('threat_hunting') }}" style="display:flex; align-items:center;">
+                <input type="text" name="search" class="input-custom" placeholder="🔍 Search Everywhere (IP, Alert, Incident, CVE)..." style="width:260px; padding:0.4rem 0.75rem; font-size:0.8rem;">
+            </form>
+
+            <div class="top-user-info">
+                <div style="font-size:0.85rem;">
+                    <i class="fas fa-user-shield" style="color:var(--neon-cyan);"></i> 
+                    Logged in: <strong>{{ session.get('username', 'admin') }}</strong> ({{ session.get('role', 'Admin') }})
+                </div>
+                <a href="{{ url_for('logout') }}" class="btn btn-danger" style="padding:0.35rem 0.75rem; font-size:0.8rem;">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a>
+            </div>
+        </header>
+
+        <main class="content-area">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

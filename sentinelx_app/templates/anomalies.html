@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}SentinelX - ML Anomaly Detection{% endblock %}
+{% block page_title %}<i class="fas fa-brain" style="color:var(--neon-purple);"></i> Machine Learning & Behavioral Anomaly Detection{% endblock %}
+
+{% block content %}
+<div class="grid-12">
+    <div class="card" style="grid-column: span 12;">
+        <div style="font-size:1.1rem; font-weight:700; color:var(--text-primary); margin-bottom:0.5rem;">
+            🤖 Machine Learning & Statistical Anomaly Log
+        </div>
+        <p style="font-size:0.85rem; color:var(--text-secondary); margin-bottom:1.5rem;">
+            Evaluates event volume bursts (Z-Score > 2.5), unusual off-hours login windows (02:00 AM - 04:00 AM), and high-entropy base64 obfuscated command execution.
+        </p>
+
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Anomaly Classification</th>
+                    <th>Source IP</th>
+                    <th>Risk Score</th>
+                    <th>Anomaly Detection Explanation</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in anomalies %}
+                <tr>
+                    <td style="font-family:var(--font-mono); font-size:0.8rem;">{{ a.timestamp }}</td>
+                    <td style="font-weight:700; color:var(--neon-purple);">{{ a.anomaly_type }}</td>
+                    <td style="font-family:var(--font-mono); color:var(--neon-cyan);">{{ a.source_ip }}</td>
+                    <td><span class="badge-sev badge-high">{{ a.risk_score }}/100</span></td>
+                    <td style="font-size:0.85rem;">{{ a.reason }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" style="color:var(--text-muted); text-align:center;">No behavioral anomalies recorded.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

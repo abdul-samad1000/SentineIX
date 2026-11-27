@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}SentinelX - Vulnerability Management{% endblock %}
+{% block page_title %}<i class="fas fa-bug" style="color:var(--sev-critical);"></i> Vulnerability & CVE Intelligence Management{% endblock %}
+
+{% block content %}
+<div class="grid-12">
+    <div class="card" style="grid-column: span 12;">
+        <div style="font-size:1rem; font-weight:700; color:var(--text-primary); margin-bottom:1rem;">
+            <i class="fas fa-shield-virus" style="color:var(--sev-critical);"></i> Cataloged Software Vulnerabilities & CVE References
+        </div>
+
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>Software</th>
+                    <th>Version</th>
+                    <th>CVE Reference</th>
+                    <th>Severity</th>
+                    <th>Vulnerability Description</th>
+                    <th>Patch & Upgrade Recommendation</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in vulnerabilities %}
+                <tr>
+                    <td style="font-weight:700; color:var(--neon-cyan);">{{ v.software_name }}</td>
+                    <td style="font-family:var(--font-mono); font-size:0.8rem;">{{ v.version }}</td>
+                    <td>
+                        <a href="https://nvd.nist.gov/vuln/detail/{{ v.cve_id }}" target="_blank" style="color:var(--sev-critical); font-family:var(--font-mono); font-weight:700;">
+                            {{ v.cve_id }}
+                        </a>
+                    </td>
+                    <td><span class="badge-sev badge-{{ v.severity.lower() }}">{{ v.severity }}</span></td>
+                    <td style="font-size:0.85rem;">{{ v.description }}</td>
+                    <td style="font-size:0.85rem; font-family:var(--font-mono); color:var(--neon-emerald); background:rgba(0,255,135,0.05); padding:0.4rem; border-radius:4px;">
+                        {{ v.recommendation }}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" style="color:var(--text-muted); text-align:center;">No vulnerabilities detected.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}SentinelX - Asset Inventory{% endblock %}
+{% block page_title %}<i class="fas fa-server" style="color:var(--neon-cyan);"></i> Managed Asset Inventory & Risk Scoring{% endblock %}
+
+{% block content %}
+<div class="grid-12">
+    <div class="card" style="grid-column: span 12;">
+        <div style="font-size:1rem; font-weight:700; color:var(--text-primary); margin-bottom:1rem;">
+            <i class="fas fa-cubes" style="color:var(--neon-emerald);"></i> Discovered Infrastructure & Workstation Assets
+        </div>
+        
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>Device Name</th>
+                    <th>IP Address</th>
+                    <th>MAC Address</th>
+                    <th>Operating System</th>
+                    <th>Open Services</th>
+                    <th>Risk Rating</th>
+                    <th>Risk Score</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in assets %}
+                <tr>
+                    <td style="font-weight:700; color:var(--text-primary);">{{ a.device_name }}</td>
+                    <td style="font-family:var(--font-mono); color:var(--neon-cyan);">{{ a.ip_address }}</td>
+                    <td style="font-family:var(--font-mono); font-size:0.8rem;">{{ a.mac_address }}</td>
+                    <td>{{ a.os_name }}</td>
+                    <td><code>{{ a.open_services }}</code></td>
+                    <td>
+                        <span class="badge-sev badge-{{ a.risk_rating.lower() }}">{{ a.risk_rating }}</span>
+                    </td>
+                    <td style="font-weight:700; font-family:var(--font-mono);">{{ a.risk_score }}/100</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" style="color:var(--text-muted); text-align:center;">No assets cataloged.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

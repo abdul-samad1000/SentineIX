@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block title %}SentinelX - Alert Management Center{% endblock %}
+{% block page_title %}<i class="fas fa-bell" style="color:var(--sev-critical);"></i> SOC Alert Management & Incident Triage{% endblock %}
+
+{% block content %}
+<div class="grid-12">
+    <!-- Filter Toolbar -->
+    <div class="card" style="grid-column: span 12; display:flex; justify-content:space-between; align-items:center;">
+        <div style="display:flex; gap:0.75rem;">
+            <a href="{{ url_for('alert_management') }}" class="btn {% if not current_status %}btn-primary{% endif %}">
+                All Alerts
+            </a>
+            <a href="{{ url_for('alert_management', status='NEW') }}" class="btn {% if current_status == 'NEW' %}btn-primary{% endif %}">
+                🚨 New / Unhandled
+            </a>
+            <a href="{{ url_for('alert_management', status='INVESTIGATING') }}" class="btn {% if current_status == 'INVESTIGATING' %}btn-primary{% endif %}">
+                🔍 Under Investigation
+            </a>
+            <a href="{{ url_for('alert_management', status='RESOLVED') }}" class="btn {% if current_status == 'RESOLVED' %}btn-primary{% endif %}">
+                ✅ Resolved
+            </a>
+        </div>
+        <div style="font-size:0.85rem; color:var(--text-muted);">
+            Showing {{ alerts|length }} incident alerts
+        </div>
+    </div>
+
+    <!-- Alert Cards List -->
+    <div class="card" style="grid-column: span 12;">
+        {% for a in alerts %}
+        <div style="background:rgba(11, 17, 32, 0.9); border:1px solid var(--border-color); border-radius:10px; padding:1.25rem; margin-bottom:1rem; border-left:4px solid {% if a.severity == 'Critical' %}var(--sev-critical){% elif a.severity == 'High' %}var(--sev-high){% else %}var(--sev-warning){% endif %};">
+            
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.5rem;">
+                <div>
+                    <span style="font-family:var(--font-mono); font-weight:700; color:var(--neon-cyan); margin-right:0.5rem;">{{ a.alert_id }}</span>
+                    <span class="badge-sev badge-{{ a.severity.lower() }}">{{ a.severity }}</span>
+                    <span class="badge-status status-{{ a.status.lower() }}" style="margin-left:0.5rem;">STATUS: {{ a.status }}</span>
+                    <h3 style="margin-top:0.3rem; font-size:1.1rem; color:var(--text-primary);">{{ a.threat_name }}</h3>
+                </div>
+                <div style="text-align:right; font-size:0.8rem; color:var(--text-muted);">
+                    <div><i class="fas fa-clock"></i> {{ a.timestamp }}</div>
+                    <div style="margin-top:0.2rem;"><span class="badge-sev badge-low">MITRE: {{ a.mitre_technique }}</span></div>
+                </div>
+            </div>
+
+            <!-- Details Grid -->
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:1rem; margin:0.75rem 0; font-size:0.85rem; background:rgba(15,23,42,0.6); padding:0.75rem; border-radius:6px;">
+                <div>
+                    <span style="color:var(--text-muted); font-size:0.75rem; display:block;">Source IP</span>
+                    <a href="{{ url_for('threat_intel', ip=a.source_ip) }}" style="color:var(--neon-cyan); font-family:var(--font-mono); font-weight:700;">{{ a.source_ip }}</a>
+                </div>
+                <div>
+                    <span style="color:var(--text-muted); font-size:0.75rem; display:block;">Target Username</span>
+                    <strong style="color:var(--text-primary);">{{ a.username or 'N/A' }}</strong>
+                </div>
+                <div>
+                    <span style="color:var(--text-muted); font-size:0.75rem; display:block;">Threat Category</span>
+                    <span style="color:var(--neon-purple); font-weight:600;">{{ a.category }}</span>
+                </div>
+            </div>
+
+            <!-- Explanation & Recommended Mitigation -->
+            <div style="font-size:0.85rem; color:var(--text-secondary); margin-bottom:0.75rem;">
+                <strong>Explanation:</strong> {{ a.explanation }}
+            </div>
+            {% if a.sigma_rule_name or a.source_log_id %}
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.75rem;">
+                <i class="fas fa-file-code"></i> Sigma rule: <strong>{{ a.sigma_rule_name or a.sigma_rule_id }}</strong>
+                {% if a.source_log_id %} · Source log #{{ a.source_log_id }}{% endif %}
+            </div>
+            {% endif %}
+            <div style="font-size:0.85rem; color:var(--neon-emerald); background:rgba(0,255,135,0.08); border:1px solid rgba(0,255,135,0.2); padding:0.5rem 0.75rem; border-radius:6px; margin-bottom:0.75rem;">
+                <i class="fas fa-lightbulb"></i> <strong>Recommended SOC Mitigation:</strong> {{ a.recommended_action }}
+            </div>
+
+            {% if a.intel and a.intel.ip %}
+            <div style="font-size:0.82rem; color:var(--text-primary); background:rgba(15,23,42,0.8); border:1px solid rgba(0,242,254,0.2); border-radius:6px; padding:0.75rem; margin-bottom:0.75rem;">
+                <div style="font-weight:700; color:var(--neon-cyan); margin-bottom:0.35rem;"><i class="fas fa-shield-virus"></i> Threat Intelligence Summary</div>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:0.5rem;">
+                    <div><strong>Risk Score:</strong> {{ a.intel.risk_score or a.intel.abuse_score }}</div>
+                    <div><strong>Reputation:</strong> {{ a.intel.risk_level }}</div>
+                    <div><strong>Country:</strong> {{ a.intel.country }}</div>
+                    <div><strong>ISP:</strong> {{ a.intel.isp }}</div>
+                    <div style="grid-column:1 / -1;"><strong>Threat Categories:</strong>
+                        {% if a.intel.threat_categories %}
+                            {% for category in a.intel.threat_categories %}
+                                <span class="badge-sev badge-high" style="margin-right:0.25rem;">{{ category }}</span>
+                            {% endfor %}
+                        {% else %}
+                            <span style="color:var(--text-muted);">No categories available.</span>
+                        {% endif %}
+                    </div>
+                    <div style="grid-column:1 / -1;"><strong>External Intel Summary:</strong> {{ a.intel.risk_level }} risk, {{ a.intel.abuse_reports or 0 }} abuse reports, last checked {{ a.intel.last_checked or a.intel.cached_at or 'N/A' }}</div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Analyst Notes & Status Action Bar -->
+            {% if a.notes %}
+            <div style="font-size:0.8rem; font-family:var(--font-mono); color:var(--text-muted); background:rgba(4,6,12,0.8); padding:0.5rem; border-radius:4px; margin-bottom:0.75rem; whitespace:pre-line;">
+                <i class="fas fa-sticky-note"></i> Analyst Notes History: {{ a.notes }}
+            </div>
+            {% endif %}
+
+            <div style="display:flex; gap:0.5rem; align-items:center;">
+                {% if session.get('role') in ['Admin', 'Analyst'] %}
+                <button onclick="analyzeAlert('{{ a.alert_id }}')" class="btn" style="padding:0.4rem 0.75rem; font-size:0.8rem;"><i class="fas fa-brain"></i> Analyze with AI</button>
+                <button onclick="analyzeAlertFeature('{{ a.alert_id }}', 'correlate')" class="btn" style="padding:0.4rem 0.75rem; font-size:0.8rem;"><i class="fas fa-link"></i> Correlate</button>
+                <button onclick="analyzeAlertFeature('{{ a.alert_id }}', 'mitre')" class="btn" style="padding:0.4rem 0.75rem; font-size:0.8rem;"><i class="fas fa-sitemap"></i> MITRE Map</button>
+                <select id="soar-playbook-{{ a.alert_id }}" class="input-custom" style="max-width:220px; padding:0.4rem 0.75rem;">
+                    {% for playbook in soar_playbooks %}<option value="{{ playbook.name }}">{{ playbook.name }}</option>{% endfor %}
+                </select>
+                <button onclick="runSoar('{{ a.alert_id }}')" class="btn" style="padding:0.4rem 0.75rem; font-size:0.8rem;"><i class="fas fa-play"></i> Run SOAR</button>
+                {% endif %}
+                <input type="text" id="note-{{ a.alert_id }}" class="input-custom" placeholder="Add analyst investigation note..." style="flex:1; padding:0.4rem 0.75rem;">
+                
+                <button onclick="updateAlert('{{ a.alert_id }}', 'INVESTIGATING')" class="btn" style="padding:0.4rem 0.75rem; font-size:0.8rem;">
+                    <i class="fas fa-search"></i> Mark Investigating
+                </button>
+                <button onclick="updateAlert('{{ a.alert_id }}', 'RESOLVED')" class="btn btn-primary" style="padding:0.4rem 0.75rem; font-size:0.8rem;">
+                    <i class="fas fa-check-circle"></i> Resolve Incident
+                </button>
+            </div>
+            <div id="ai-alert-{{ a.alert_id }}" style="display:none; white-space:pre-wrap; margin-top:0.75rem; padding:0.75rem; background:rgba(0,242,254,0.06); border:1px solid rgba(0,242,254,0.2); border-radius:6px; font-size:0.82rem;"></div>
+
+        </div>
+        {% else %}
+        <div style="text-align:center; padding:3rem; color:var(--text-muted);">
+            <i class="fas fa-shield-cat" style="font-size:3rem; margin-bottom:1rem; color:var(--neon-emerald);"></i>
+            <h3>No Alerts Found</h3>
+            <p style="font-size:0.85rem; margin-top:0.4rem;">No threat detection rules triggered for this status filter.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function updateAlert(alertId, newStatus) {
+    const noteInput = document.getElementById(`note-${alertId}`);
+    const notes = noteInput ? noteInput.value : '';
+
+    try {
+        const res = await fetch(`/api/alerts/${alertId}/update`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: newStatus, notes: notes })
+        });
+        const data = await res.json();
+        alert(data.message);
+        location.reload();
+    } catch(err) {
+        alert("Failed to update alert status.");
+    }
+}
+
+async function runSoar(alertId) {
+    const selected = document.getElementById(`soar-playbook-${alertId}`);
+    const playbook = selected ? selected.value : '';
+    try {
+        const res = await fetch(`/api/soar/playbooks/${encodeURIComponent(playbook)}/run`, {
+            method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({alert_id: alertId})
+        });
+        const data = await res.json();
+        alert(data.success ? `SOAR playbook completed: ${data.playbook}` : (data.error || 'SOAR playbook failed.'));
+        if (data.success) location.reload();
+    } catch (err) { alert('Failed to execute SOAR playbook.'); }
+}
+
+async function analyzeAlert(alertId) {
+    const panel = document.getElementById(`ai-alert-${alertId}`);
+    panel.style.display = 'block'; panel.textContent = 'Local AI is analyzing this alert...';
+    try {
+        const response = await fetch(`/api/ai/alerts/${encodeURIComponent(alertId)}`, {method:'POST'});
+        const data = await response.json();
+        panel.textContent = data.text || data.error || 'No analysis returned.';
+    } catch (error) { panel.textContent = 'AI assistant unavailable.'; }
+}
+
+async function analyzeAlertFeature(alertId, feature) {
+    const panel = document.getElementById(`ai-alert-${alertId}`);
+    panel.style.display = 'block'; panel.textContent = 'Local AI is analyzing this alert...';
+    try {
+        const response = await fetch(`/api/ai/alerts/${encodeURIComponent(alertId)}/${feature}`, {method:'POST'});
+        const data = await response.json();
+        panel.textContent = data.text || data.error || 'No analysis returned.';
+    } catch (error) { panel.textContent = 'AI assistant unavailable.'; }
+}
+</script>
+{% endblock %}

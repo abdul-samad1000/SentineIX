@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}SentinelX - Global Threat Map{% endblock %}
+{% block page_title %}<i class="fas fa-globe" style="color:var(--neon-cyan);"></i> Global Geolocation & Threat Map Visualizer{% endblock %}
+
+{% block content %}
+<div class="grid-12">
+    <!-- Threat Meter Card -->
+    <div class="card" style="grid-column: span 12; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+            <div style="font-size:0.8rem; color:var(--text-muted); uppercase; font-weight:600;">System Threat Condition</div>
+            <div style="font-size:1.5rem; font-weight:800; color:{% if summary.threat_level == 'RED' %}var(--sev-critical){% elif summary.threat_level == 'ORANGE' %}var(--sev-high){% else %}var(--neon-emerald){% endif %}; margin-top:0.2rem;">
+                DEFCON THREAT LEVEL: {{ summary.threat_level }}
+            </div>
+        </div>
+        <div style="display:flex; gap:1rem;">
+            <div style="text-align:center;">
+                <div style="font-size:0.75rem; color:var(--text-muted);">Attacking Countries</div>
+                <div style="font-size:1.2rem; font-weight:700; color:var(--neon-cyan);">3 (DE, RU, CN)</div>
+            </div>
+            <div style="text-align:center;">
+                <div style="font-size:0.75rem; color:var(--text-muted);">Active Botnet IPs</div>
+                <div style="font-size:1.2rem; font-weight:700; color:var(--sev-critical);">{{ summary.top_ips|length }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Visual World Map Canvas -->
+    <div class="card" style="grid-column: span 12; height: 380px; display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; overflow:hidden; background:#04060C;">
+        <div style="position:absolute; top:1rem; left:1.5rem; font-size:0.9rem; font-weight:700; color:var(--text-primary);">
+            <i class="fas fa-radar" style="color:var(--neon-cyan);"></i> Live Global Attack Vectors Visualizer
+        </div>
+
+        <!-- SVG Map Representation -->
+        <svg viewBox="0 0 1000 500" style="width:100%; height:100%; opacity:0.85;">
+            <!-- World Map Dots Grid -->
+            <rect width="1000" height="500" fill="#04060C" />
+            
+            <!-- Continents Outlines -->
+            <path d="M 150,150 Q 250,100 350,180 T 250,300 Z" fill="rgba(30,41,59,0.5)" stroke="rgba(51,65,85,0.8)" /> <!-- NA -->
+            <path d="M 450,120 Q 550,80 650,140 T 550,250 Z" fill="rgba(30,41,59,0.5)" stroke="rgba(51,65,85,0.8)" /> <!-- EU -->
+            <path d="M 650,130 Q 800,100 900,200 T 750,320 Z" fill="rgba(30,41,59,0.5)" stroke="rgba(51,65,85,0.8)" /> <!-- ASIA -->
+            
+            <!-- Attacker Nodes -->
+            <!-- Germany Node -->
+            <circle cx="510" cy="140" r="10" fill="rgba(255,46,147,0.4)">
+                <animate attributeName="r" values="6;16;6" dur="2s" repeatCount="indefinite" />
+            </circle>
+            <circle cx="510" cy="140" r="5" fill="#FF2E93" />
+            <text x="525" y="145" fill="#FF2E93" font-size="12" font-family="JetBrains Mono" font-weight="bold">Germany (185.220.101.5)</text>
+
+            <!-- Russia Node -->
+            <circle cx="680" cy="120" r="10" fill="rgba(255,123,0,0.4)">
+                <animate attributeName="r" values="6;16;6" dur="2.5s" repeatCount="indefinite" />
+            </circle>
+            <circle cx="680" cy="120" r="5" fill="#FF7B00" />
+            <text x="695" y="125" fill="#FF7B00" font-size="12" font-family="JetBrains Mono" font-weight="bold">Russia (45.154.255.99)</text>
+
+            <!-- Target Destination (Kali Workstation) -->
+            <circle cx="300" cy="220" r="8" fill="#00F2FE" />
+            <text x="230" y="245" fill="#00F2FE" font-size="13" font-family="JetBrains Mono" font-weight="bold">🎯 Kali Workstation (192.168.1.105)</text>
+
+            <!-- Attack Trajectory Lines -->
+            <path d="M 510,140 Q 400,120 300,220" fill="none" stroke="#FF2E93" stroke-width="2" stroke-dasharray="5,5">
+                <animate attributeName="stroke-dashoffset" values="100;0" dur="3s" repeatCount="indefinite" />
+            </path>
+            <path d="M 680,120 Q 480,100 300,220" fill="none" stroke="#FF7B00" stroke-width="2" stroke-dasharray="5,5">
+                <animate attributeName="stroke-dashoffset" values="100;0" dur="2.2s" repeatCount="indefinite" />
+            </path>
+        </svg>
+    </div>
+</div>
+{% endblock %}

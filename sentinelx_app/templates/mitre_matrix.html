@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}SentinelX - MITRE ATT&CK Matrix{% endblock %}
+{% block page_title %}<i class="fas fa-th" style="color:var(--neon-cyan);"></i> MITRE ATT&CK Framework Heatmap Matrix{% endblock %}
+
+{% block content %}
+<div class="grid-12">
+    <div class="card" style="grid-column: span 12;">
+        <div style="font-size:1.1rem; font-weight:700; color:var(--text-primary); margin-bottom:0.5rem;">
+            🛡️ SentinelX MITRE ATT&CK Enterprise Matrix Coverage
+        </div>
+        <p style="font-size:0.85rem; color:var(--text-secondary); margin-bottom:1.5rem;">
+            The MITRE ATT&CK (Adversary Tactics, Techniques, and Common Knowledge) framework organizes threat actor behaviors into tactical stages. Highlighted cells represent active SentinelX detection rules.
+        </p>
+
+        <div style="display:grid; grid-template-columns: repeat(6, 1fr); gap:1rem;">
+            
+            <!-- Column 1: Reconnaissance -->
+            <div style="background:rgba(11,17,32,0.8); border:1px solid var(--border-color); border-radius:8px; padding:0.75rem;">
+                <div style="font-weight:700; color:var(--neon-cyan); font-size:0.85rem; border-bottom:1px solid var(--border-color); padding-bottom:0.4rem; margin-bottom:0.6rem;">
+                    RECONNAISSANCE
+                </div>
+                <div style="background:rgba(0,242,254,0.15); border:1px solid var(--neon-cyan); padding:0.6rem; border-radius:6px; font-size:0.8rem;">
+                    <strong style="color:var(--neon-cyan);">T1046</strong>
+                    <div style="font-weight:600; margin-top:0.2rem;">Network Service Discovery</div>
+                    <div style="font-size:0.7rem; color:var(--text-muted); margin-top:0.2rem;">Rule Active</div>
+                </div>
+            </div>
+
+            <!-- Column 2: Initial Access -->
+            <div style="background:rgba(11,17,32,0.8); border:1px solid var(--border-color); border-radius:8px; padding:0.75rem;">
+                <div style="font-weight:700; color:var(--neon-cyan); font-size:0.85rem; border-bottom:1px solid var(--border-color); padding-bottom:0.4rem; margin-bottom:0.6rem;">
+                    INITIAL ACCESS
+                </div>
+                <div style="background:rgba(255,46,147,0.15); border:1px solid var(--sev-critical); padding:0.6rem; border-radius:6px; font-size:0.8rem; margin-bottom:0.5rem;">
+                    <strong style="color:var(--sev-critical);">T1190</strong>
+                    <div style="font-weight:600; margin-top:0.2rem;">Exploit Public Web App</div>
+                    <div style="font-size:0.7rem; color:var(--text-muted); margin-top:0.2rem;">Rule Active</div>
+                </div>
+                <div style="background:rgba(255,171,0,0.15); border:1px solid var(--sev-warning); padding:0.6rem; border-radius:6px; font-size:0.8rem;">
+                    <strong style="color:var(--sev-warning);">T1078</strong>
+                    <div style="font-weight:600; margin-top:0.2rem;">Valid Accounts Probe</div>
+                    <div style="font-size:0.7rem; color:var(--text-muted); margin-top:0.2rem;">Rule Active</div>
+                </div>
+            </div>
+
+            <!-- Column 3: Execution -->
+            <div style="background:rgba(11,17,32,0.8); border:1px solid var(--border-color); border-radius:8px; padding:0.75rem;">
+                <div style="font-weight:700; color:var(--neon-cyan); font-size:0.85rem; border-bottom:1px solid var(--border-color); padding-bottom:0.4rem; margin-bottom:0.6rem;">
+                    EXECUTION
+                </div>
+                <div style="background:rgba(0,242,254,0.15); border:1px solid var(--neon-cyan); padding:0.6rem; border-radius:6px; font-size:0.8rem;">
+                    <strong style="color:var(--neon-cyan);">T1059</strong>
+                    <div style="font-weight:600; margin-top:0.2rem;">Command Interpreter</div>
+                    <div style="font-size:0.7rem; color:var(--text-muted); margin-top:0.2rem;">Rule Active</div>
+                </div>
+            </div>
+
+            <!-- Column 4: Privilege Escalation -->
+            <div style="background:rgba(11,17,32,0.8); border:1px solid var(--border-color); border-radius:8px; padding:0.75rem;">
+                <div style="font-weight:700; color:var(--neon-cyan); font-size:0.85rem; border-bottom:1px solid var(--border-color); padding-bottom:0.4rem; margin-bottom:0.6rem;">
+                    PRIVILEGE ESCALATION
+                </div>
+                <div style="background:rgba(255,46,147,0.15); border:1px solid var(--sev-critical); padding:0.6rem; border-radius:6px; font-size:0.8rem;">
+                    <strong style="color:var(--sev-critical);">T1548.003</strong>
+                    <div style="font-weight:600; margin-top:0.2rem;">Sudo Abuse</div>
+                    <div style="font-size:0.7rem; color:var(--text-muted); margin-top:0.2rem;">Rule Active</div>
+                </div>
+            </div>
+
+            <!-- Column 5: Credential Access -->
+            <div style="background:rgba(11,17,32,0.8); border:1px solid var(--border-color); border-radius:8px; padding:0.75rem;">
+                <div style="font-weight:700; color:var(--neon-cyan); font-size:0.85rem; border-bottom:1px solid var(--border-color); padding-bottom:0.4rem; margin-bottom:0.6rem;">
+                    CREDENTIAL ACCESS
+                </div>
+                <div style="background:rgba(255,46,147,0.15); border:1px solid var(--sev-critical); padding:0.6rem; border-radius:6px; font-size:0.8rem;">
+                    <strong style="color:var(--sev-critical);">T1110.001</strong>
+                    <div style="font-weight:600; margin-top:0.2rem;">SSH Brute Force</div>
+                    <div style="font-size:0.7rem; color:var(--text-muted); margin-top:0.2rem;">Rule Active</div>
+                </div>
+            </div>
+
+            <!-- Column 6: Command and Control -->
+            <div style="background:rgba(11,17,32,0.8); border:1px solid var(--border-color); border-radius:8px; padding:0.75rem;">
+                <div style="font-weight:700; color:var(--neon-cyan); font-size:0.85rem; border-bottom:1px solid var(--border-color); padding-bottom:0.4rem; margin-bottom:0.6rem;">
+                    COMMAND & CONTROL
+                </div>
+                <div style="background:rgba(176,38,255,0.15); border:1px solid var(--neon-purple); padding:0.6rem; border-radius:6px; font-size:0.8rem;">
+                    <strong style="color:var(--neon-purple);">T1071</strong>
+                    <div style="font-weight:600; margin-top:0.2rem;">Application Layer C2</div>
+                    <div style="font-size:0.7rem; color:var(--text-muted); margin-top:0.2rem;">Rule Active</div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

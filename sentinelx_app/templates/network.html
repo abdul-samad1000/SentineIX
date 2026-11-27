@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}SentinelX - Network Monitor{% endblock %}
+{% block page_title %}<i class="fas fa-network-wired" style="color:var(--neon-cyan);"></i> Network Defender & Socket Inspector{% endblock %}
+
+{% block content %}
+<div class="grid-12">
+
+    <!-- Active LAN Devices -->
+    <div class="card" style="grid-column: span 6;">
+        <div style="font-size:1rem; font-weight:700; margin-bottom:1rem; color:var(--text-primary);">
+            <i class="fas fa-desktop" style="color:var(--neon-emerald);"></i> Active LAN Devices Discovery (/proc/net/arp)
+        </div>
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>IP Address</th>
+                    <th>MAC Address</th>
+                    <th>Interface</th>
+                    <th>Device Role</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for dev in devices %}
+                <tr>
+                    <td><strong style="font-family:var(--font-mono); color:var(--neon-cyan);">{{ dev.ip }}</strong></td>
+                    <td style="font-family:var(--font-mono); font-size:0.8rem;">{{ dev.mac }}</td>
+                    <td><span class="badge-sev badge-low">{{ dev.interface }}</span></td>
+                    <td style="font-weight:600;">{{ dev.device_type }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Target Host Port Scanner -->
+    <div class="card" style="grid-column: span 6;">
+        <div style="font-size:1rem; font-weight:700; margin-bottom:1rem; color:var(--text-primary);">
+            <i class="fas fa-search-location" style="color:var(--neon-cyan);"></i> Target Host Port Auditor (127.0.0.1)
+        </div>
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>Port</th>
+                    <th>Service</th>
+                    <th>Port Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in ports %}
+                <tr>
+                    <td style="font-family:var(--font-mono); font-weight:700; color:var(--neon-purple);">Port {{ p.port }}</td>
+                    <td style="font-weight:600;">{{ p.service }}</td>
+                    <td>
+                        <span class="badge-sev {% if p.status == 'OPEN' %}badge-critical{% else %}badge-low{% endif %}">
+                            {{ p.status }}
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Active Listening Sockets -->
+    <div class="card" style="grid-column: span 12;">
+        <div style="font-size:1rem; font-weight:700; margin-bottom:1rem; color:var(--text-primary);">
+            <i class="fas fa-plug" style="color:var(--neon-purple);"></i> Kali Host Listening Sockets Inspector (ss -tulpn)
+        </div>
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>Protocol</th>
+                    <th>Local Address & Listening Port</th>
+                    <th>Associated Process & PID</th>
+                    <th>Socket State</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in sockets %}
+                <tr>
+                    <td style="font-family:var(--font-mono); font-weight:700; color:var(--neon-cyan);">{{ s.protocol.upper() }}</td>
+                    <td style="font-family:var(--font-mono); font-weight:600;">{{ s.address }}</td>
+                    <td style="color:var(--neon-purple); font-weight:600;">{{ s.process }}</td>
+                    <td><span class="badge-sev badge-low">LISTENING</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+{% endblock %}

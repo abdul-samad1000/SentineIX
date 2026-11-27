@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+
+{% block title %}SentinelX - Incident Response Center{% endblock %}
+{% block page_title %}<i class="fas fa-shield-cat" style="color:var(--sev-critical);"></i> SOC Incident Response & Life-Cycle Management{% endblock %}
+
+{% block content %}
+<div class="grid-12">
+    <!-- Filter Bar -->
+    <div class="card" style="grid-column: span 12; display:flex; justify-content:space-between; align-items:center;">
+        <div style="display:flex; gap:0.75rem;">
+            <a href="{{ url_for('incident_management') }}" class="btn {% if not current_status %}btn-primary{% endif %}">All Incidents</a>
+            <a href="{{ url_for('incident_management', status='NEW') }}" class="btn {% if current_status == 'NEW' %}btn-primary{% endif %}">🚨 New</a>
+            <a href="{{ url_for('incident_management', status='INVESTIGATING') }}" class="btn {% if current_status == 'INVESTIGATING' %}btn-primary{% endif %}">🔍 Investigating</a>
+            <a href="{{ url_for('incident_management', status='CONTAINED') }}" class="btn {% if current_status == 'CONTAINED' %}btn-primary{% endif %}">🛡️ Contained</a>
+            <a href="{{ url_for('incident_management', status='RESOLVED') }}" class="btn {% if current_status == 'RESOLVED' %}btn-primary{% endif %}">✅ Resolved</a>
+            <a href="{{ url_for('incident_management', status='CLOSED') }}" class="btn {% if current_status == 'CLOSED' %}btn-primary{% endif %}">🔒 Closed</a>
+        </div>
+        <div style="font-size:0.85rem; color:var(--text-muted);">
+            Showing {{ incidents|length }} incidents
+        </div>
+    </div>
+
+    <!-- Incident Cards -->
+    <div class="card" style="grid-column: span 12;">
+        {% for inc in incidents %}
+        <div style="background:rgba(11, 17, 32, 0.9); border:1px solid var(--border-color); border-radius:10px; padding:1.25rem; margin-bottom:1.25rem; border-left:4px solid {% if inc.severity == 'Critical' %}var(--sev-critical){% elif inc.severity == 'High' %}var(--sev-high){% else %}var(--sev-warning){% endif %};">
+            
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem;">
+                <div>
+                    <span style="font-family:var(--font-mono); font-weight:700; color:var(--neon-cyan); font-size:1.1rem; margin-right:0.5rem;">{{ inc.incident_id }}</span>
+                    <span class="badge-sev badge-{{ inc.severity.lower() }}">{{ inc.severity }}</span>
+                    <span class="badge-status status-{{ inc.status.lower() }}" style="margin-left:0.5rem;">LIFECYCLE: {{ inc.status }}</span>
+                    <h3 style="margin-top:0.4rem; font-size:1.2rem; color:var(--text-primary);">{{ inc.title }}</h3>
+                </div>
+                <div style="text-align:right; font-size:0.85rem;">
+                    <div style="color:var(--text-muted);"><i class="fas fa-user-check"></i> Assigned: <strong style="color:var(--neon-cyan);">{{ inc.assigned_to }}</strong></div>
+                    <div style="color:var(--text-muted); margin-top:0.2rem;"><i class="fas fa-desktop"></i> Asset: <strong>{{ inc.affected_asset }}</strong></div>
+                </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns: repeat(4, minmax(140px, 1fr)); gap:1rem; background:rgba(15,23,42,0.6); padding:0.75rem; border-radius:6px; font-size:0.85rem; margin-bottom:0.75rem;">
+                <div>
+                    <span style="color:var(--text-muted); font-size:0.75rem; display:block;">Attacker IP</span>
+                    <a href="{{ url_for('threat_intel', ip=inc.source_ip) }}" style="color:var(--neon-cyan); font-family:var(--font-mono); font-weight:700;">{{ inc.source_ip }}</a>
+                </div>
+                <div>
+                    <span style="color:var(--text-muted); font-size:0.75rem; display:block;">Category</span>
+                    <strong style="color:var(--neon-purple);">{{ inc.category }}</strong>
+                </div>
+                <div>
+                    <span style="color:var(--text-muted); font-size:0.75rem; display:block;">Created Timestamp</span>
+                    <span style="font-family:var(--font-mono); color:var(--text-secondary);">{{ inc.created_at }}</span>
+                </div>
+                <div>
+                    <span style="color:var(--text-muted); font-size:0.75rem; display:block;">Assigned Analyst</span>
+                    <strong style="color:var(--neon-emerald);">{{ inc.assigned_to }}</strong>
+                </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns: 1.2fr 0.8fr; gap:1rem; margin-bottom:0.75rem;">
+                <div>
+                    <div style="font-size:0.85rem; font-weight:700; color:var(--text-secondary); margin-bottom:0.4rem;"><i class="fas fa-stream"></i> Incident Timeline</div>
+                    <div style="background:rgba(4,6,12,0.8); border:1px solid var(--border-color); border-radius:6px; padding:0.6rem 0.8rem; font-size:0.8rem; font-family:var(--font-mono); color:var(--text-primary); max-height:180px; overflow:auto;">
+                        {% for t in inc.timeline %}
+                            <div style="margin-bottom:0.3rem;">
+                                <span style="color:var(--neon-cyan);">[{{ t.time }}]</span> {{ t.event }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div>
+                    <div style="font-size:0.85rem; font-weight:700; color:var(--text-secondary); margin-bottom:0.4rem;"><i class="fas fa-paperclip"></i> Evidence</div>
+                    <div style="background:rgba(15,23,42,0.5); border:1px solid var(--border-color); border-radius:6px; padding:0.7rem; font-size:0.8rem;">
+                        <div style="margin-bottom:0.45rem;"><strong>Source IP:</strong> <span style="font-family:var(--font-mono); color:var(--neon-cyan);">{{ inc.source_ip }}</span></div>
+                        <div style="margin-bottom:0.45rem;"><strong>Related Alerts:</strong> {{ inc.related_alerts|length }}</div>
+                        <div style="margin-bottom:0.45rem;"><strong>MITRE:</strong>
+                            {% if inc.mitre_techniques %}
+                                {% for technique in inc.mitre_techniques %}
+                                <span class="badge-sev badge-low" style="margin-right:0.25rem;">{{ technique }}</span>
+                                {% endfor %}
+                            {% else %}
+                                <span style="color:var(--text-muted);">N/A</span>
+                            {% endif %}
+                        </div>
+                        <div><strong>Analyst Notes:</strong><br>
+                            <span style="color:var(--text-muted); white-space:pre-line;">{{ inc.evidence_notes or 'No analyst notes yet.' }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% if inc.related_alerts %}
+            <div style="margin-bottom:0.75rem;">
+                <div style="font-size:0.85rem; font-weight:700; color:var(--text-secondary); margin-bottom:0.4rem;"><i class="fas fa-bell"></i> Related Alerts</div>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:0.5rem;">
+                    {% for alert in inc.related_alerts[:3] %}
+                    <div style="padding:0.6rem; border-radius:6px; background:rgba(11,17,32,0.75); border:1px solid var(--border-color);">
+                        <div style="font-family:var(--font-mono); color:var(--neon-cyan); margin-bottom:0.2rem;">{{ alert.alert_id }}</div>
+                        <div style="font-weight:600; margin-bottom:0.2rem;">{{ alert.threat_name }}</div>
+                        <div><span class="badge-sev badge-{{ alert.severity.lower() }}">{{ alert.severity }}</span></div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <div style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center; margin-top:0.5rem;">
+                {% if session.get('role') in ['Admin', 'Analyst'] %}
+                <button onclick="analyzeIncident('{{ inc.incident_id }}')" class="btn" style="font-size:0.8rem;"><i class="fas fa-brain"></i> Analyze Incident</button>
+                <button onclick="generateInvestigationPlaybook('{{ inc.incident_id }}')" class="btn" style="font-size:0.8rem;"><i class="fas fa-list-check"></i> Investigation Guide</button>
+                <select id="soar-playbook-{{ inc.incident_id }}" class="input-custom" style="max-width:220px; padding:0.4rem 0.75rem;">
+                    {% for playbook in soar_playbooks %}<option value="{{ playbook.name }}">{{ playbook.name }}</option>{% endfor %}
+                </select>
+                <button onclick="runIncidentSoar('{{ inc.incident_id }}')" class="btn" style="font-size:0.8rem;"><i class="fas fa-play"></i> Run SOAR</button>
+                {% endif %}
+                {% if session.get('role') in ['Admin', 'Analyst'] %}
+                <a href="{{ url_for('incident_report_pdf', incident_id=inc.incident_id) }}" class="btn" style="font-size:0.8rem;" title="Download incident PDF"><i class="fas fa-file-pdf"></i> Report PDF</a>
+                <a href="{{ url_for('incident_report_json', incident_id=inc.incident_id) }}" class="btn" style="font-size:0.8rem;" title="Download incident JSON"><i class="fas fa-code"></i> JSON</a>
+                <a href="{{ url_for('incident_report_csv', incident_id=inc.incident_id) }}" class="btn" style="font-size:0.8rem;" title="Download incident CSV"><i class="fas fa-file-csv"></i> CSV</a>
+                {% endif %}
+                <input type="text" id="inc-assign-{{ inc.incident_id }}" class="input-custom" placeholder="Assign analyst" value="{{ inc.assigned_to if inc.assigned_to != 'Unassigned' else '' }}" style="max-width:180px; padding:0.4rem 0.75rem;">
+                <button onclick="assignIncident('{{ inc.incident_id }}')" class="btn" style="font-size:0.8rem;"><i class="fas fa-user-plus"></i> Assign</button>
+
+                <input type="text" id="inc-note-{{ inc.incident_id }}" class="input-custom" placeholder="Add note..." style="flex:1; min-width:220px; padding:0.4rem 0.75rem;">
+                <button onclick="addIncidentNote('{{ inc.incident_id }}')" class="btn" style="font-size:0.8rem;"><i class="fas fa-sticky-note"></i> Add Note</button>
+
+                <button onclick="updateIncident('{{ inc.incident_id }}', 'INVESTIGATING')" class="btn" style="font-size:0.8rem;">Investigating</button>
+                <button onclick="updateIncident('{{ inc.incident_id }}', 'CONTAINED')" class="btn" style="font-size:0.8rem; background:rgba(255,171,0,0.2); color:var(--sev-warning);">Contain</button>
+                <button onclick="updateIncident('{{ inc.incident_id }}', 'RESOLVED')" class="btn btn-primary" style="font-size:0.8rem;">Resolve</button>
+                <button onclick="escalateIncident('{{ inc.incident_id }}')" class="btn" style="font-size:0.8rem; background:rgba(139,92,246,0.2); color:var(--neon-purple);">Escalate</button>
+                <button onclick="reopenIncident('{{ inc.incident_id }}')" class="btn" style="font-size:0.8rem; background:rgba(239,68,68,0.15); color:var(--sev-critical);">Reopen</button>
+            </div>
+            <div id="ai-incident-{{ inc.incident_id }}" style="display:none; white-space:pre-wrap; margin-top:0.75rem; padding:0.75rem; background:rgba(0,242,254,0.06); border:1px solid rgba(0,242,254,0.2); border-radius:6px; font-size:0.82rem;"></div>
+        </div>
+        {% else %}
+        <div style="text-align:center; padding:3rem; color:var(--text-muted);">
+            <i class="fas fa-shield-alt" style="font-size:3rem; margin-bottom:1rem; color:var(--neon-emerald);"></i>
+            <h3>No Active Incidents</h3>
+            <p style="font-size:0.85rem; margin-top:0.4rem;">High/Critical alerts automatically generate incidents via SOAR Engine.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function assignIncident(incId) {
+    const analystInput = document.getElementById(`inc-assign-${incId}`);
+    const assignedTo = analystInput ? analystInput.value.trim() : '';
+    if (!assignedTo) {
+        alert('Please provide an analyst name to assign.');
+        return;
+    }
+
+    try {
+        const res = await fetch(`/api/incidents/${incId}/assign`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ assigned_to: assignedTo })
+        });
+        const data = await res.json();
+        alert(data.message);
+        location.reload();
+    } catch(err) {
+        alert('Failed to assign incident.');
+    }
+}
+
+async function addIncidentNote(incId) {
+    const noteInput = document.getElementById(`inc-note-${incId}`);
+    const note = noteInput ? noteInput.value.trim() : '';
+    if (!note) {
+        alert('Please enter a note before submitting.');
+        return;
+    }
+
+    try {
+        const res = await fetch(`/api/incidents/${incId}/note`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ note })
+        });
+        const data = await res.json();
+        alert(data.message);
+        location.reload();
+    } catch(err) {
+        alert('Failed to add note.');
+    }
+}
+
+async function updateIncident(incId, newStatus) {
+    const noteInput = document.getElementById(`inc-note-${incId}`);
+    const notes = noteInput ? noteInput.value : '';
+
+    try {
+        const res = await fetch(`/api/incidents/${incId}/update`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: newStatus, notes: notes })
+        });
+        const data = await res.json();
+        alert(data.message);
+        location.reload();
+    } catch(err) {
+        alert('Failed to update incident.');
+    }
+}
+
+async function escalateIncident(incId) {
+    const noteInput = document.getElementById(`inc-note-${incId}`);
+    const notes = noteInput ? noteInput.value : '';
+    try {
+        const res = await fetch(`/api/incidents/${incId}/action`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'escalate', notes })
+        });
+        const data = await res.json();
+        alert(data.message);
+        location.reload();
+    } catch(err) {
+        alert('Failed to escalate incident.');
+    }
+}
+
+async function reopenIncident(incId) {
+    const noteInput = document.getElementById(`inc-note-${incId}`);
+    const notes = noteInput ? noteInput.value : '';
+    try {
+        const res = await fetch(`/api/incidents/${incId}/action`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'reopen', notes })
+        });
+        const data = await res.json();
+        alert(data.message);
+        location.reload();
+    } catch(err) {
+        alert('Failed to reopen incident.');
+    }
+}
+
+async function runIncidentSoar(incId) {
+    const selected = document.getElementById(`soar-playbook-${incId}`);
+    const playbook = selected ? selected.value : '';
+    try {
+        const res = await fetch(`/api/soar/playbooks/${encodeURIComponent(playbook)}/run`, {
+            method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({incident_id: incId})
+        });
+        const data = await res.json();
+        alert(data.success ? `SOAR playbook completed: ${data.playbook}` : (data.error || 'SOAR playbook failed.'));
+        if (data.success) location.reload();
+    } catch (err) { alert('Failed to execute SOAR playbook.'); }
+}
+
+async function analyzeIncident(incId) {
+    const panel = document.getElementById(`ai-incident-${incId}`);
+    panel.style.display = 'block'; panel.textContent = 'Local AI is analyzing this incident...';
+    try {
+        const response = await fetch(`/api/ai/incidents/${encodeURIComponent(incId)}`, {method:'POST'});
+        const data = await response.json();
+        panel.textContent = data.text || data.error || 'No analysis returned.';
+    } catch (error) { panel.textContent = 'AI assistant unavailable.'; }
+}
+
+async function generateInvestigationPlaybook(incId) {
+    const panel = document.getElementById(`ai-incident-${incId}`);
+    panel.style.display = 'block'; panel.textContent = 'Local AI is generating investigation guidance...';
+    try {
+        const response = await fetch('/api/ai/investigation-playbook', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({incident_id: incId})});
+        const data = await response.json();
+        panel.textContent = data.text || data.error || 'No investigation guidance returned.';
+    } catch (error) { panel.textContent = 'AI assistant unavailable.'; }
+}
+</script>
+{% endblock %}

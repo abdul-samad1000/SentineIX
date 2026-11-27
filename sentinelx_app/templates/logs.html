@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}SentinelX - Log Explorer{% endblock %}
+{% block page_title %}<i class="fas fa-terminal" style="color:var(--neon-cyan);"></i> Ingested Security Log Explorer{% endblock %}
+
+{% block content %}
+<div class="grid-12">
+    <!-- Filter Toolbar -->
+    <div class="card" style="grid-column: span 12;">
+        <form method="GET" action="{{ url_for('log_explorer') }}" style="display:flex; gap:0.75rem; align-items:center;">
+            <input type="text" name="search" class="input-custom" placeholder="🔍 Search IP, username, command, message..." value="{{ search }}" style="flex:2;">
+            <input type="text" name="source" class="input-custom" placeholder="Source" value="{{ source }}" style="flex:1;">
+            <input type="text" name="username" class="input-custom" placeholder="Username" value="{{ username }}" style="flex:1;">
+            
+            <select name="severity" class="input-custom" style="flex:1;">
+                <option value="">All Severities</option>
+                <option value="CRITICAL" {% if severity == 'CRITICAL' %}selected{% endif %}>CRITICAL</option>
+                <option value="HIGH" {% if severity == 'HIGH' %}selected{% endif %}>HIGH</option>
+                <option value="WARNING" {% if severity == 'WARNING' %}selected{% endif %}>WARNING</option>
+                <option value="INFO" {% if severity == 'INFO' %}selected{% endif %}>INFO</option>
+            </select>
+
+            <select name="category" class="input-custom" style="flex:1;">
+                <option value="">All Categories</option>
+                <option value="Authentication" {% if category == 'Authentication' %}selected{% endif %}>Authentication</option>
+                <option value="Privilege Escalation" {% if category == 'Privilege Escalation' %}selected{% endif %}>Privilege Escalation</option>
+                <option value="Web Security" {% if category == 'Web Security' %}selected{% endif %}>Web Security</option>
+                <option value="Firewall" {% if category == 'Firewall' %}selected{% endif %}>Firewall</option>
+                <option value="System" {% if category == 'System' %}selected{% endif %}>System</option>
+            </select>
+
+            <button type="submit" class="btn btn-primary"><i class="fas fa-filter"></i> Apply Filter</button>
+            <a href="{{ url_for('log_explorer') }}" class="btn">Reset</a>
+        </form>
+    </div>
+
+    {% if session.get('role') in ['Admin', 'Analyst'] %}
+    <div class="card" style="grid-column:span 12; display:flex; gap:1rem; align-items:center; flex-wrap:wrap;">
+        <form method="POST" action="{{ url_for('api_import_logs') }}" enctype="multipart/form-data" style="display:flex; gap:0.5rem; align-items:center;">
+            <input type="file" name="file" accept=".log,.txt,.json,.csv,.evtx" class="input-custom" required>
+            <button type="submit" class="btn btn-primary"><i class="fas fa-upload"></i> Import Logs</button>
+        </form>
+        <span style="color:var(--text-muted); font-size:0.8rem;">Linux text, application logs, JSON/CSV Windows exports; EVTX needs optional python-evtx support.</span>
+    </div>
+    {% endif %}
+
+    <!-- Log Table Card -->
+    <div class="card" style="grid-column: span 12;">
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Time</th>
+                    <th>Source</th>
+                    <th>Event Type</th>
+                    <th>Severity</th>
+                    <th>Category</th>
+                    <th>Source IP</th>
+                    <th>Username</th>
+                    <th>Normalized Message</th>
+                    <th>Raw Log</th>
+                    <th>AI</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                <tr>
+                    <td style="font-family:var(--font-mono); color:var(--text-muted);">#{{ log.id }}</td>
+                    <td style="font-family:var(--font-mono); white-space:nowrap;">{{ log.timestamp }}</td>
+                    <td><span class="badge-sev badge-low">{{ log.log_source }}</span></td>
+                    <td style="color:var(--neon-purple);">{{ log.event_type or log.category }}</td>
+                    <td>
+                        <span class="badge-sev badge-{{ log.severity.lower() }}">{{ log.severity }}</span>
+                    </td>
+                    <td style="color:var(--neon-purple); font-weight:600;">{{ log.category }}</td>
+                    <td>
+                        <a href="{{ url_for('threat_intel', ip=log.source_ip) }}" style="color:var(--neon-cyan); font-family:var(--font-mono); text-decoration:none;">{{ log.source_ip }}</a>
+                    </td>
+                    <td style="font-weight:600;">{{ log.username or '-' }}</td>
+                    <td style="font-family:var(--font-mono); font-size:0.8rem; word-break:break-all;">{{ log.message }}</td>
+                    <td style="font-family:var(--font-mono); font-size:0.75rem; max-width:260px; word-break:break-all;">{{ log.raw_line }}</td>
+                    <td>{% if session.get('role') in ['Admin', 'Analyst'] %}<button onclick="summarizeLog({{ log.id }})" class="btn" style="padding:0.25rem 0.45rem;" title="Summarize log"><i class="fas fa-brain"></i></button>{% endif %}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="11" style="color:var(--text-muted); text-align:center; padding:2rem;">No logs matched the selected query.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function summarizeLog(logId) {
+    try {
+        const response = await fetch(`/api/logs/${logId}/ai-summary`, {method:'POST'});
+        const data = await response.json();
+        alert(data.text || data.error || 'No summary returned.');
+    } catch (error) { alert('AI assistant unavailable.'); }
+}
+</script>
+{% endblock %}

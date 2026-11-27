@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}SentinelX - SOAR Automation Engine{% endblock %}
+{% block page_title %}<i class="fas fa-robot" style="color:var(--neon-cyan);"></i> Security Orchestration, Automation & Response (SOAR){% endblock %}
+
+{% block content %}
+<div class="grid-12">
+    <div class="card" style="grid-column:span 12; display:grid; grid-template-columns:repeat(3, 1fr); gap:1rem;">
+        <div><span style="color:var(--text-muted); font-size:0.75rem;">EXECUTED ACTIONS</span><div style="font-size:2rem; font-weight:800; color:var(--neon-cyan);">{{ soar_actions|length }}</div></div>
+        <div><span style="color:var(--text-muted); font-size:0.75rem;">SUCCESSFUL ACTIONS</span><div style="font-size:2rem; font-weight:800; color:var(--neon-emerald);">{{ successful_actions }}</div></div>
+        <div><span style="color:var(--text-muted); font-size:0.75rem;">FAILED ACTIONS</span><div style="font-size:2rem; font-weight:800; color:var(--sev-critical);">{{ failed_actions }}</div></div>
+    </div>
+
+    <div class="card" style="grid-column:span 12;">
+        <div style="font-size:1rem; font-weight:700; color:var(--text-primary); margin-bottom:1rem;"><i class="fas fa-list-check" style="color:var(--neon-cyan);"></i> Configured SOAR Playbooks</div>
+        <table class="table-custom"><thead><tr><th>Name</th><th>Trigger Condition</th><th>Actions</th><th>Status</th></tr></thead><tbody>
+            {% for playbook in playbooks %}<tr><td style="font-weight:700; color:var(--neon-cyan);">{{ playbook.name }}</td><td>{{ playbook.trigger_condition }}</td><td>{{ playbook.actions|join(', ') }}</td><td><span class="badge-sev badge-low">{{ 'ENABLED' if playbook.enabled else 'DISABLED' }}</span></td></tr>{% endfor %}
+        </tbody></table>
+    </div>
+
+    <!-- Active Playbooks Overview -->
+    <div class="card" style="grid-column: span 4;">
+        <div style="font-size:1rem; font-weight:700; color:var(--text-primary); margin-bottom:0.75rem;">
+            <i class="fas fa-play-circle" style="color:var(--neon-emerald);"></i> Playbook 1: Auto-Incident Creation
+        </div>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.75rem;">
+            Automatically spawns a new Incident record when Critical or High severity threats are detected.
+        </p>
+        <span class="badge-sev badge-low"><i class="fas fa-check-circle"></i> ACTIVE & ENFORCED</span>
+    </div>
+
+    <div class="card" style="grid-column: span 4;">
+        <div style="font-size:1rem; font-weight:700; color:var(--text-primary); margin-bottom:0.75rem;">
+            <i class="fas fa-shield-ban" style="color:var(--sev-critical);"></i> Playbook 2: Watchlist & Firewall Block
+        </div>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.75rem;">
+            Adds attacking IP to Watchlist database and enforces <code>iptables -A INPUT -s [IP] -j DROP</code>.
+        </p>
+        <span class="badge-sev badge-low"><i class="fas fa-check-circle"></i> ACTIVE & ENFORCED</span>
+    </div>
+
+    <div class="card" style="grid-column: span 4;">
+        <div style="font-size:1rem; font-weight:700; color:var(--text-primary); margin-bottom:0.75rem;">
+            <i class="fas fa-paper-plane" style="color:var(--neon-cyan);"></i> Playbook 3: Notification Dispatcher
+        </div>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.75rem;">
+            Dispatches JSON / Markdown alerts to Discord Webhook, Telegram Bot, or custom Webhook endpoints.
+        </p>
+        <span class="badge-sev badge-low"><i class="fas fa-check-circle"></i> ACTIVE & ENFORCED</span>
+    </div>
+
+    <!-- Active Threat Watchlist Table -->
+    <div class="card" style="grid-column: span 12;">
+        <div style="font-size:1rem; font-weight:700; color:var(--text-primary); margin-bottom:1rem;">
+            <i class="fas fa-ban" style="color:var(--sev-critical);"></i> Active Threat IP Watchlist
+        </div>
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>IP Address</th>
+                    <th>Reason / Trigger Cause</th>
+                    <th>Enforced By</th>
+                    <th>Risk Score</th>
+                    <th>Timestamp</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for w in watchlists %}
+                <tr>
+                    <td><a href="{{ url_for('threat_intel', ip=w.ip) }}" style="color:var(--neon-cyan); font-weight:700; font-family:var(--font-mono);">{{ w.ip }}</a></td>
+                    <td>{{ w.reason }}</td>
+                    <td><span class="badge-sev badge-low">{{ w.added_by }}</span></td>
+                    <td><span class="badge-sev badge-critical">{{ w.risk_score }}/100</span></td>
+                    <td style="font-family:var(--font-mono); font-size:0.8rem;">{{ w.created_at }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" style="color:var(--text-muted); text-align:center;">No IPs currently on watchlist.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- SOAR Execution Audit Log -->
+    <div class="card" style="grid-column: span 12;">
+        <div style="font-size:1rem; font-weight:700; color:var(--text-primary); margin-bottom:1rem;">
+            <i class="fas fa-history" style="color:var(--neon-purple);"></i> SOAR Action Execution History Audit Log
+        </div>
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Playbook Name</th>
+                    <th>Trigger Event ID</th>
+                    <th>Automated Action Executed</th>
+                    <th>Target</th>
+                    <th>Execution Result</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in soar_actions %}
+                <tr>
+                    <td style="font-family:var(--font-mono); font-size:0.8rem;">{{ a.timestamp }}</td>
+                    <td style="font-weight:700; color:var(--neon-cyan);">{{ a.playbook_name }}</td>
+                    <td style="font-family:var(--font-mono); color:var(--text-secondary);">{{ a.trigger_event_id }}</td>
+                    <td>{{ a.action_taken }}</td>
+                    <td style="font-family:var(--font-mono);">{{ a.target or 'N/A' }}</td>
+                    <td><span class="badge-sev {% if a.status == 'FAILED' %}badge-critical{% else %}badge-low{% endif %}">{{ a.status }}</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" style="color:var(--text-muted); text-align:center;">No automated SOAR actions recorded yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+{% endblock %}

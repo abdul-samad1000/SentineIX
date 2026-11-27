@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}SentinelX - Reports & Exports{% endblock %}
+{% block page_title %}<i class="fas fa-file-invoice" style="color:var(--neon-cyan);"></i> SOC Reporting & Executive Exports{% endblock %}
+
+{% block content %}
+<div class="grid-12">
+    <div class="card" style="grid-column:span 12; display:grid; grid-template-columns:repeat(3, 1fr); gap:1rem;">
+        <div><span style="color:var(--text-muted); font-size:0.75rem;">TOTAL INCIDENTS</span><div style="font-size:2rem; font-weight:800; color:var(--neon-cyan);">{{ total }}</div></div>
+        <div><span style="color:var(--text-muted); font-size:0.75rem;">CRITICAL INCIDENTS</span><div style="font-size:2rem; font-weight:800; color:var(--sev-critical);">{{ critical }}</div></div>
+        <div><span style="color:var(--text-muted); font-size:0.75rem;">RESOLVED INCIDENTS</span><div style="font-size:2rem; font-weight:800; color:var(--neon-emerald);">{{ resolved }}</div></div>
+    </div>
+
+    <div class="card" style="grid-column:span 12;">
+        <div style="font-size:1.1rem; font-weight:700; margin-bottom:0.8rem;"><i class="fas fa-file-shield" style="color:var(--neon-cyan);"></i> Recent Incident Reports</div>
+        {% if recent %}
+        <div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:0.85rem;"><thead><tr style="color:var(--text-muted); text-align:left;"><th style="padding:0.6rem;">Incident</th><th>Title</th><th>Severity</th><th>Status</th><th>Analyst</th><th>Exports</th></tr></thead><tbody>
+            {% for incident in recent %}
+            <tr style="border-top:1px solid var(--border-color);"><td style="padding:0.7rem; font-family:var(--font-mono); color:var(--neon-cyan);">{{ incident.incident_id }}</td><td>{{ incident.title }}</td><td><span class="badge-sev badge-{{ incident.severity.lower() }}">{{ incident.severity }}</span></td><td>{{ incident.status }}</td><td>{{ incident.assigned_to }}</td><td>{% if session.get('role') in ['Admin', 'Analyst'] %}<a class="btn" style="padding:0.3rem 0.5rem;" href="{{ url_for('incident_report_pdf', incident_id=incident.incident_id) }}" title="Download PDF"><i class="fas fa-file-pdf"></i></a> <a class="btn" style="padding:0.3rem 0.5rem;" href="{{ url_for('incident_report_json', incident_id=incident.incident_id) }}" title="Download JSON"><i class="fas fa-code"></i></a> <a class="btn" style="padding:0.3rem 0.5rem;" href="{{ url_for('incident_report_csv', incident_id=incident.incident_id) }}" title="Download CSV"><i class="fas fa-file-csv"></i></a>{% else %}<span style="color:var(--text-muted);">View only</span>{% endif %}</td></tr>
+            {% endfor %}
+        </tbody></table></div>
+        {% else %}<div style="color:var(--text-muted); padding:1rem 0;">No incidents are available for reporting.</div>{% endif %}
+    </div>
+
+    <!-- Report Options Card -->
+    <div class="card" style="grid-column: span 6;">
+        <div style="font-size:1.1rem; font-weight:700; margin-bottom:0.5rem; color:var(--text-primary);">
+            <i class="fas fa-file-pdf" style="color:var(--sev-critical);"></i> Executive SOC Incident Audit Report
+        </div>
+        <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:1.5rem;">
+            Generates a printable executive report for the full alert population. Incident-specific reports are available in the recent reports table above.
+        </p>
+        <a href="{{ url_for('download_html_report') }}" target="_blank" class="btn btn-primary">
+            <i class="fas fa-download"></i> Generate Executive HTML Report
+        </a>
+        {% if session.get('role') in ['Admin', 'Analyst'] %}
+        <button onclick="analyzeExecutiveReport()" class="btn" style="margin-left:0.5rem;"><i class="fas fa-brain"></i> Draft AI Summary</button>
+        <div id="ai-report-result" style="display:none; white-space:pre-wrap; margin-top:0.75rem; padding:0.75rem; background:rgba(0,242,254,0.06); border:1px solid rgba(0,242,254,0.2); border-radius:6px; font-size:0.82rem;"></div>
+        {% endif %}
+    </div>
+
+    <!-- CSV Export Card -->
+    <div class="card" style="grid-column: span 6;">
+        <div style="font-size:1.1rem; font-weight:700; margin-bottom:0.5rem; color:var(--text-primary);">
+            <i class="fas fa-file-csv" style="color:var(--neon-emerald);"></i> Forensic Alert Log Export (CSV)
+        </div>
+        <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:1.5rem;">
+            Exports all recorded threat detection alerts, MITRE ATT&CK techniques, source IPs, timestamps, and investigation notes into standard CSV format for external SIEM / pandas analysis.
+        </p>
+        <a href="{{ url_for('export_csv_report') }}" class="btn btn-primary" style="background:linear-gradient(135deg, var(--neon-emerald), #059669); color:#000;">
+            <i class="fas fa-file-csv"></i> Export Alerts to CSV
+        </a>
+    </div>
+
+    <!-- SQLite Backup Card -->
+    <div class="card" style="grid-column: span 12;">
+        <div style="font-size:1.1rem; font-weight:700; margin-bottom:0.5rem; color:var(--text-primary);">
+            <i class="fas fa-database" style="color:var(--neon-purple);"></i> SQLite Database Backup & Archive
+        </div>
+        <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:1rem;">
+            Creates an instant timestamped copy of <code>sentinelx.db</code> inside <code>data/</code> folder preserving all historical logs, alerts, users, and threat intelligence cache.
+        </p>
+        <button onclick="triggerBackup()" class="btn">
+            <i class="fas fa-box-archive"></i> Create Timestamped DB Backup
+        </button>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function triggerBackup() {
+    try {
+        const res = await fetch('/api/backup', { method: 'POST' });
+        const data = await res.json();
+        alert(`Backup successfully created:\n${data.backup_file}`);
+    } catch(err) {
+        alert("Failed to create backup.");
+    }
+}
+
+async function analyzeExecutiveReport() {
+    const panel = document.getElementById('ai-report-result');
+    panel.style.display = 'block'; panel.textContent = 'Local AI is drafting the report summary...';
+    try {
+        const response = await fetch('/api/ai/reports', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({})});
+        const data = await response.json();
+        panel.textContent = data.text || data.error || 'No analysis returned.';
+    } catch (error) { panel.textContent = 'AI assistant unavailable.'; }
+}
+</script>
+{% endblock %}

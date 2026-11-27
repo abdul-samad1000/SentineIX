@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}SentinelX - Educational SOC Lab{% endblock %}
+{% block page_title %}<i class="fas fa-graduation-cap" style="color:var(--neon-cyan);"></i> Educational SOC Analyst Learning Laboratory{% endblock %}
+
+{% block content %}
+<div class="grid-12">
+    <!-- Intro Header -->
+    <div class="card" style="grid-column: span 12;">
+        <h2 style="font-size:1.3rem; font-weight:800; color:var(--text-primary); margin-bottom:0.4rem;">
+            🎓 Cybersecurity Concepts & SOC Forensic Guide
+        </h2>
+        <p style="color:var(--text-secondary); font-size:0.9rem;">
+            This module connects SentinelX threat detection rules to real-world Security Operations Center (SOC) analyst workflows and the <strong>MITRE ATT&CK Framework</strong>. Use this lab to learn how security threats are investigated on Kali Linux!
+        </p>
+    </div>
+
+    <!-- Module 1: SSH Brute Force -->
+    <div class="card" style="grid-column: span 6;">
+        <div style="font-size:1.1rem; font-weight:700; color:var(--sev-critical); margin-bottom:0.5rem;">
+            1. SSH Brute Force Attacks (MITRE T1110.001)
+        </div>
+        <p style="font-size:0.85rem; color:var(--text-secondary); margin-bottom:0.75rem;">
+            <strong>Concept:</strong> Automated scripts try hundreds of common passwords per minute against exposed SSH port 22 to gain remote shell access.
+        </p>
+        <div style="font-size:0.8rem; background:rgba(4,6,12,0.8); border:1px solid var(--border-color); padding:0.75rem; border-radius:6px; font-family:var(--font-mono); color:var(--neon-cyan); margin-bottom:0.75rem;">
+            # How a SOC Analyst investigates on Kali Linux:<br>
+            grep "Failed password" /var/log/auth.log | awk '{print $11}' | sort | uniq -c | sort -nr<br>
+            lastb -a # View failed login database
+        </div>
+        <div style="font-size:0.8rem; color:var(--neon-emerald);">
+            <i class="fas fa-shield-alt"></i> <strong>Remediation:</strong> Enforce <code>iptables -A INPUT -s [IP] -j DROP</code> or set <code>PasswordAuthentication no</code> in <code>/etc/ssh/sshd_config</code>.
+        </div>
+    </div>
+
+    <!-- Module 2: Sudo Privilege Escalation -->
+    <div class="card" style="grid-column: span 6;">
+        <div style="font-size:1.1rem; font-weight:700; color:var(--sev-high); margin-bottom:0.5rem;">
+            2. Privilege Escalation & Sudo Abuse (MITRE T1548.003)
+        </div>
+        <p style="font-size:0.85rem; color:var(--text-secondary); margin-bottom:0.75rem;">
+            <strong>Concept:</strong> An attacker with low-privilege access abuses misconfigured <code>sudo</code> binaries (GTFOBins) to spawn a root shell.
+        </p>
+        <div style="font-size:0.8rem; background:rgba(4,6,12,0.8); border:1px solid var(--border-color); padding:0.75rem; border-radius:6px; font-family:var(--font-mono); color:var(--neon-cyan); margin-bottom:0.75rem;">
+            # SOC Forensic Investigation Commands:<br>
+            grep "sudo:" /var/log/auth.log<br>
+            sudo -l # Audit user sudo rights
+        </div>
+        <div style="font-size:0.8rem; color:var(--neon-emerald);">
+            <i class="fas fa-shield-alt"></i> <strong>Remediation:</strong> Audit <code>/etc/sudoers</code>. Limit commands to explicit paths without wildcard permissions.
+        </div>
+    </div>
+
+    <!-- Module 3: Web Application Exploits -->
+    <div class="card" style="grid-column: span 6;">
+        <div style="font-size:1.1rem; font-weight:700; color:var(--sev-warning); margin-bottom:0.5rem;">
+            3. Web Application Probing & SQLi (MITRE T1190)
+        </div>
+        <p style="font-size:0.85rem; color:var(--text-secondary); margin-bottom:0.75rem;">
+            <strong>Concept:</strong> Attackers inject SQL statements or path traversal strings (<code>../../etc/passwd</code>) into web requests to bypass authentication or extract sensitive files.
+        </p>
+        <div style="font-size:0.8rem; background:rgba(4,6,12,0.8); border:1px solid var(--border-color); padding:0.75rem; border-radius:6px; font-family:var(--font-mono); color:var(--neon-cyan); margin-bottom:0.75rem;">
+            # SOC Access Log Inspection:<br>
+            grep -E "UNION|SELECT|etc/passwd" /var/log/nginx/access.log
+        </div>
+        <div style="font-size:0.8rem; color:var(--neon-emerald);">
+            <i class="fas fa-shield-alt"></i> <strong>Remediation:</strong> Use Parameterized SQL Queries / Prepared Statements and deploy Web Application Firewalls (WAF).
+        </div>
+    </div>
+
+    <!-- Module 4: Network Port Scans -->
+    <div class="card" style="grid-column: span 6;">
+        <div style="font-size:1.1rem; font-weight:700; color:var(--neon-cyan); margin-bottom:0.5rem;">
+            4. Network Reconnaissance & Port Sweeps (MITRE T1046)
+        </div>
+        <p style="font-size:0.85rem; color:var(--text-secondary); margin-bottom:0.75rem;">
+            <strong>Concept:</strong> Threat actors use tools like Nmap to perform TCP SYN scans, identifying open listening ports before launching target exploits.
+        </p>
+        <div style="font-size:0.8rem; background:rgba(4,6,12,0.8); border:1px solid var(--border-color); padding:0.75rem; border-radius:6px; font-family:var(--font-mono); color:var(--neon-cyan); margin-bottom:0.75rem;">
+            # Inspect active open sockets:<br>
+            ss -tulpn
+        </div>
+        <div style="font-size:0.8rem; color:var(--neon-emerald);">
+            <i class="fas fa-shield-alt"></i> <strong>Remediation:</strong> Close unused listening services and implement rate-limiting firewall policies.
+        </div>
+    </div>
+</div>
+{% endblock %}
