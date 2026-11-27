@@ -8,7 +8,7 @@ services:
     ports:
       - "5000:5000"
     environment:
-      - SECRET_KEY=sentinelx_production_secret_key_2026
+      - SECRET_KEY=${SECRET_KEY:-change-me}
       - DATABASE_PATH=data/sentinelx.db
       - LOG_FILES=/var/log/auth.log,data/test_auth.log
     volumes:
